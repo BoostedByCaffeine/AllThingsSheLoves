@@ -9,31 +9,17 @@ interface ResilientPhotoProps {
 }
 
 /**
- * Displays the custom-drawn warm canvas Polaroid illustration immediately,
- * and upgrades seamlessly to the user's real photo in public/images/ when present.
+ * Renders the real photo directly at its natural aspect ratio with zero layout jump,
+ * seamlessly falling back to the custom-drawn warm canvas illustration if unavailable.
  */
 export function ResilientPhoto({ realSrc, placeholderKey, alt, className = '' }: ResilientPhotoProps) {
-  const [src, setSrc] = useState<string>(() => getPlaceholderDataUrl(placeholderKey));
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    setSrc(getPlaceholderDataUrl(placeholderKey));
-
-    const probe = new Image();
-    probe.onload = () => {
-      if (!cancelled && probe.naturalWidth > 0) {
-        setSrc(realSrc);
-      }
-    };
-    probe.onerror = () => {
-      // Keep the warm custom canvas Polaroid silently
-    };
-    probe.src = realSrc;
-
-    return () => {
-      cancelled = true;
-    };
+    setFailed(false);
   }, [realSrc, placeholderKey]);
+
+  const src = failed ? getPlaceholderDataUrl(placeholderKey) : realSrc;
 
   return (
     <img
@@ -42,6 +28,9 @@ export function ResilientPhoto({ realSrc, placeholderKey, alt, className = '' }:
       referrerPolicy="no-referrer"
       className={className}
       draggable={false}
+      onError={() => {
+        if (!failed) setFailed(true);
+      }}
     />
   );
 }

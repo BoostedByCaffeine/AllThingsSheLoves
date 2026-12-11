@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-type ParticleKind = 'petal' | 'heart' | 'note' | 'smoke' | 'confetti';
+type ParticleKind = 'petal' | 'heart' | 'note' | 'smoke' | 'confetti' | 'sparkle' | 'crumb';
 
 interface ActiveParticle {
   kind: ParticleKind;
@@ -23,6 +23,8 @@ export interface ParticleSystem {
   spawnMusicNote: (origin: THREE.Vector3) => void;
   spawnCandleSmoke: (origin: THREE.Vector3, count?: number) => void;
   spawnConfetti: (origin: THREE.Vector3, count?: number) => void;
+  spawnSparkleBurst: (origin: THREE.Vector3, count?: number) => void;
+  spawnTakoyakiPuff: (origin: THREE.Vector3) => void;
   update: (delta: number) => void;
   dispose: () => void;
 }
@@ -97,7 +99,37 @@ function createSmokeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createSparkleTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 128, 128);
+
+  const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 54);
+  grad.addColorStop(0, 'rgba(255, 252, 236, 1)');
+  grad.addColorStop(0.35, 'rgba(248, 218, 134, 0.7)');
+  grad.addColorStop(1, 'rgba(248, 218, 134, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+
+  ctx.fillStyle = '#FFFDF4';
+  ctx.beginPath();
+  ctx.moveTo(64, 10);
+  ctx.quadraticCurveTo(67, 58, 118, 64);
+  ctx.quadraticCurveTo(67, 70, 64, 118);
+  ctx.quadraticCurveTo(61, 70, 10, 64);
+  ctx.quadraticCurveTo(61, 58, 64, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const CONFETTI_COLORS = ['#F3C4B8', '#EBD89E', '#B8D4C2', '#C5D5EA', '#FCF7EE', '#E4A8A4'];
+const CRUMB_COLORS = ['#D99C54', '#C47E37', '#F2DFB4', '#4B7842'];
 
 export function createParticleSystem(scene: THREE.Scene, camera: THREE.Camera): ParticleSystem {
   const group = new THREE.Group();
@@ -108,9 +140,12 @@ export function createParticleSystem(scene: THREE.Scene, camera: THREE.Camera): 
   const noteGeo = new THREE.PlaneGeometry(0.14, 0.14);
   const smokeGeo = new THREE.PlaneGeometry(0.16, 0.16);
   const confettiGeo = new THREE.PlaneGeometry(0.055, 0.036);
+  const sparkleGeo = new THREE.PlaneGeometry(0.11, 0.11);
+  const crumbGeo = new THREE.DodecahedronGeometry(0.011, 0);
 
   const noteTex = createMusicNoteTexture();
   const smokeTex = createSmokeTexture();
+  const sparkleTex = createSparkleTexture();
 
   const particles: ActiveParticle[] = [];
 
@@ -285,6 +320,100 @@ export function createParticleSystem(scene: THREE.Scene, camera: THREE.Camera): 
       }
     },
 
+    spawnSparkleBurst(origin: THREE.Vector3, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          map: sparkleTex,
+          color: i % 3 === 0 ? '#FFE7A3' : '#FFFDF5',
+          transparent: true,
+          opacity: 1,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+        });
+        const mesh = new THREE.Mesh(sparkleGeo, mat);
+        const theta = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const speed = 0.42 + Math.random() * 0.48;
+        mesh.position.copy(origin);
+        addParticle({
+          kind: 'sparkle',
+          mesh,
+          vx: Math.cos(theta) * speed,
+          vy: 0.35 + Math.random() * 0.48,
+          vz: Math.sin(theta) * speed,
+          rx: 0,
+          ry: 0,
+          rz: (Math.random() - 0.5) * 3,
+          age: 0,
+          maxAge: 0.85 + Math.random() * 0.35,
+          baseScale: 0.75 + Math.random() * 0.65,
+          swayPhase: Math.random() * Math.PI * 2,
+        });
+      }
+    },
+
+    spawnTakoyakiPuff(origin: THREE.Vector3) {
+      // Soft warm steam wisps rising
+      for (let i = 0; i < 4; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          map: smokeTex,
+          color: '#FFF7EA',
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        const mesh = new THREE.Mesh(smokeGeo, mat);
+        mesh.position.set(
+          origin.x + (Math.random() - 0.5) * 0.04,
+          origin.y + 0.03,
+          origin.z + (Math.random() - 0.5) * 0.04,
+        );
+        addParticle({
+          kind: 'smoke',
+          mesh,
+          vx: (Math.random() - 0.5) * 0.08,
+          vy: 0.24 + Math.random() * 0.14,
+          vz: (Math.random() - 0.5) * 0.08,
+          rx: 0,
+          ry: 0,
+          rz: (Math.random() - 0.5) * 1.2,
+          age: -i * 0.04,
+          maxAge: 0.95 + Math.random() * 0.25,
+          baseScale: 0.35 + i * 0.08,
+          swayPhase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      // Cute tiny crispy golden batter & aonori crumbs popping outward
+      for (let i = 0; i < 6; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: CRUMB_COLORS[i % CRUMB_COLORS.length],
+          roughness: 0.72,
+          transparent: true,
+          opacity: 1,
+        });
+        const mesh = new THREE.Mesh(crumbGeo, mat);
+        const a = (i / 6) * Math.PI * 2 + Math.random() * 0.5;
+        const speed = 0.24 + Math.random() * 0.22;
+        mesh.position.set(origin.x, origin.y + 0.03, origin.z);
+        addParticle({
+          kind: 'crumb',
+          mesh,
+          vx: Math.cos(a) * speed,
+          vy: 0.42 + Math.random() * 0.28,
+          vz: Math.sin(a) * speed,
+          rx: (Math.random() - 0.5) * 10,
+          ry: (Math.random() - 0.5) * 10,
+          rz: (Math.random() - 0.5) * 10,
+          age: 0,
+          maxAge: 0.65 + Math.random() * 0.2,
+          baseScale: 0.7 + Math.random() * 0.5,
+          swayPhase: 0,
+        });
+      }
+    },
+
     update(delta: number) {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
@@ -356,6 +485,27 @@ export function createParticleSystem(scene: THREE.Scene, camera: THREE.Camera): 
           }
           p.mesh.scale.setScalar(p.baseScale);
           mat.opacity = t > 0.78 ? 1 - (t - 0.78) / 0.22 : 1;
+        } else if (p.kind === 'sparkle') {
+          p.vx *= 1 - 2.4 * delta;
+          p.vz *= 1 - 2.4 * delta;
+          p.vy -= 0.45 * delta;
+          p.mesh.position.x += p.vx * delta;
+          p.mesh.position.y += p.vy * delta;
+          p.mesh.position.z += p.vz * delta;
+          p.mesh.quaternion.copy(camera.quaternion);
+          const pulse = Math.sin(t * Math.PI);
+          p.mesh.scale.setScalar(p.baseScale * (0.4 + pulse * 0.9));
+          mat.opacity = pulse;
+        } else if (p.kind === 'crumb') {
+          p.vy -= 2.4 * delta;
+          p.mesh.position.x += p.vx * delta;
+          p.mesh.position.y = Math.max(0.014, p.mesh.position.y + p.vy * delta);
+          p.mesh.position.z += p.vz * delta;
+          p.mesh.rotation.x += p.rx * delta;
+          p.mesh.rotation.y += p.ry * delta;
+          p.mesh.rotation.z += p.rz * delta;
+          p.mesh.scale.setScalar(p.baseScale * (1 - t * 0.55));
+          mat.opacity = t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1;
         }
       }
     },
@@ -371,8 +521,11 @@ export function createParticleSystem(scene: THREE.Scene, camera: THREE.Camera): 
       noteGeo.dispose();
       smokeGeo.dispose();
       confettiGeo.dispose();
+      sparkleGeo.dispose();
+      crumbGeo.dispose();
       noteTex.dispose();
       smokeTex.dispose();
+      sparkleTex.dispose();
       scene.remove(group);
     },
   };

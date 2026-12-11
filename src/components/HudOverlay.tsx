@@ -30,6 +30,8 @@ const DOCK_ITEMS: Array<{ id: PropId; label: string; isMemory?: boolean }> = [
   { id: 'champy', label: 'Champy', isMemory: true },
   { id: 'rubiks', label: "Rubik's", isMemory: true },
   { id: 'cards', label: 'Cards', isMemory: true },
+  { id: 'pingpong', label: 'Ping Pong', isMemory: true },
+  { id: 'takoyaki', label: 'Takoyaki', isMemory: true },
   { id: 'photo', label: 'Us', isMemory: true },
   { id: 'vinyl', label: 'Music' },
 ];

@@ -18,7 +18,7 @@ function PaperclipBack() {
   return (
     <svg
       viewBox="0 0 34 74"
-      className="pointer-events-none absolute -top-5 right-6 z-0 h-[62px] w-[28px]"
+      className="pointer-events-none absolute top-[-14px] right-[16px] z-0 h-[56px] w-[26px]"
       aria-hidden="true"
     >
       <path
@@ -36,7 +36,7 @@ function PaperclipFront() {
   return (
     <svg
       viewBox="0 0 34 74"
-      className="pointer-events-none absolute -top-5 right-6 z-30 h-[62px] w-[28px] drop-shadow-[0_2px_3px_rgba(32,26,22,0.32)]"
+      className="pointer-events-none absolute top-[-14px] right-[16px] z-20 h-[56px] w-[26px] drop-shadow-[0_2px_3px_rgba(32,26,22,0.32)]"
       aria-hidden="true"
     >
       <defs>
@@ -148,57 +148,78 @@ export function MemoryModal({ memory, onClose, onNavigate, onFlipSound }: Memory
         </header>
 
         {/* Smoothly Scrollable Middle Scratch-Paper Sheet (100% flat for bulletproof iOS touch scroll) */}
-        <div className="ios-scroll scratch-paper-ruled relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6 sm:px-7">
-          {/* Paperclipped Flippable Polaroid for Photo Memories (Miata, Champy, Us) */}
-          {hasPolaroid && memory.image && (
-            <div className="relative mx-auto mb-6 mt-2 w-full max-w-[272px] -rotate-[2.5deg] sm:max-w-[292px]">
-              <PaperclipBack />
+        <div className="ios-scroll stationery-scroll scratch-paper-ruled relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6 sm:px-7">
+          {/* Paperclipped Flippable Polaroid centered snugly so the paperclip always hugs the white Polaroid top edge */}
+          {hasPolaroid && memory.image && (() => {
+            const isCroppedChampy = memory.id === 'champy';
+            return (
+              <div className="mb-6 mt-2.5 flex justify-center">
+                <div className="relative mx-auto inline-block w-fit max-w-full -rotate-[2deg]">
+                  <PaperclipBack />
 
-              <div className="polaroid-flip-scene relative z-10">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={handleToggleFlip}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleToggleFlip();
-                    }
-                  }}
-                  aria-label={flipped ? 'Flip photo to front' : 'Flip photo to read note on back'}
-                  className={`polaroid-flip-inner grid w-full cursor-pointer ${flipped ? 'is-flipped' : ''}`}
-                >
-                  {/* Polaroid Front */}
-                  <div className="polaroid-flip-face polaroid-flip-front col-start-1 row-start-1 rounded-[3px] border border-[#E5DED4] bg-white p-2.5 pb-8 shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)]">
+                  <div className="polaroid-flip-scene relative z-10">
                     <div
-                      className="aspect-[4/3] max-h-[26dvh] w-full overflow-hidden rounded-[2px]"
-                      style={{ backgroundColor: memory.placeholderTint }}
+                      role="button"
+                      tabIndex={0}
+                      onClick={handleToggleFlip}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleToggleFlip();
+                        }
+                      }}
+                      aria-label={flipped ? 'Flip photo to front' : 'Flip photo to read note on back'}
+                      className={`polaroid-flip-inner grid w-fit min-w-[196px] cursor-pointer ${
+                        flipped ? 'is-flipped' : ''
+                      }`}
                     >
-                      <ResilientPhoto
-                        realSrc={memory.image}
-                        placeholderKey={memory.id as 'miata' | 'champy' | 'photo'}
-                        alt={memory.title}
-                        className={`h-full w-full object-cover ${memory.photoClassName ?? ''}`}
-                      />
+                      {/* Polaroid Front */}
+                      <div className="polaroid-flip-face polaroid-flip-front col-start-1 row-start-1 w-fit rounded-[3px] border border-[#E5DED4] bg-white p-2.5 pb-8 shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)]">
+                        {isCroppedChampy ? (
+                          <div
+                            className="aspect-[4/3] w-[248px] max-w-[calc(100vw-5.5rem)] overflow-hidden rounded-[2px] sm:w-[272px]"
+                            style={{ backgroundColor: memory.placeholderTint }}
+                          >
+                            <ResilientPhoto
+                              realSrc={memory.image}
+                              placeholderKey="champy"
+                              alt={memory.title}
+                              className={`h-full w-full object-cover ${memory.photoClassName ?? ''}`}
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            className="w-fit overflow-hidden rounded-[2px]"
+                            style={{ backgroundColor: memory.placeholderTint }}
+                          >
+                            <ResilientPhoto
+                              realSrc={memory.image}
+                              placeholderKey={memory.id as 'miata' | 'photo'}
+                              alt={memory.title}
+                              className="block h-auto w-auto max-h-[36dvh] max-w-full object-contain"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Polaroid Back (Italic Serif Note) */}
+                      <div className="polaroid-flip-face polaroid-flip-back col-start-1 row-start-1 flex h-full w-full flex-col items-center justify-center rounded-[3px] border border-[#E5DED4] bg-[#FFFDFA] p-5 text-center shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)]">
+                        <span className="text-[10px] font-medium tracking-[0.2em] text-[#9A897B] uppercase">
+                          December 15
+                        </span>
+                        <div className="my-2.5 h-px w-8 bg-[#DFD2C2]" />
+                        <p className="font-display text-xl italic leading-snug text-[#2B2523] [text-wrap:balance] sm:text-2xl">
+                          {memory.cardBack}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Polaroid Back (Italic Serif Note) */}
-                  <div className="polaroid-flip-face polaroid-flip-back col-start-1 row-start-1 flex flex-col items-center justify-center rounded-[3px] border border-[#E5DED4] bg-[#FFFDFA] p-5 text-center shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)]">
-                    <span className="text-[10px] font-medium tracking-[0.2em] text-[#9A897B] uppercase">
-                      December 15
-                    </span>
-                    <div className="my-2.5 h-px w-8 bg-[#DFD2C2]" />
-                    <p className="font-display text-xl italic leading-snug text-[#2B2523] [text-wrap:balance] sm:text-2xl">
-                      {memory.cardBack}
-                    </p>
-                  </div>
+                  <PaperclipFront />
                 </div>
               </div>
-
-              <PaperclipFront />
-            </div>
-          )}
+            );
+          })()}
 
           {/* Editorial Title */}
           <h2

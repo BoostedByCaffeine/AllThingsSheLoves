@@ -1,14 +1,25 @@
 import * as THREE from 'three';
+import { createBirthdayBanner, type BirthdayBannerAsset } from '../assets/birthdayBanner';
 import { createBirthdayCake, type BirthdayCakeAsset } from '../assets/birthdayCake';
 import { createCardStack, type CardStackAsset } from '../assets/cardStack';
 import { createChampy, type ChampyAsset } from '../assets/champy';
 import { createCoffeeSet, type CoffeeSetAsset } from '../assets/coffeeSet';
+import { createConfettiRain, type ConfettiRainAsset } from '../assets/confettiRain';
 import { createDaisies, type DaisiesAsset } from '../assets/daisies';
 import { createMiata, type MiataAsset } from '../assets/miata';
 import { createPhotoFrame, type PhotoFrameAsset } from '../assets/photoFrame';
+import { createPingPong, type PingPongAsset } from '../assets/pingPong';
 import { createRubiksCube, type RubiksCubeAsset } from '../assets/rubiksCube';
+import { createTakoyaki, type TakoyakiAsset } from '../assets/takoyaki';
 import { createVinylPlayer, type VinylPlayerAsset } from '../assets/vinylPlayer';
-import type { InspectMemoryId, LightingMode, PropId } from '../data/memories';
+import {
+  CAKE_SPEC,
+  MEMORY_MAP,
+  VINYL_SPEC,
+  type InspectMemoryId,
+  type LightingMode,
+  type PropId,
+} from '../data/memories';
 import { createCameraRig, type CameraRig } from './cameraRig';
 import { createDeskStage } from './deskStage';
 import { createInteractionController, type InteractionController } from './interaction';
@@ -39,9 +50,14 @@ export class DioramaEngine {
   private champy: ChampyAsset;
   private rubiks: RubiksCubeAsset;
   private cards: CardStackAsset;
+  private pingPong: PingPongAsset;
+  private takoyaki: TakoyakiAsset;
   private photoFrame: PhotoFrameAsset;
   private vinyl: VinylPlayerAsset;
   private cake: BirthdayCakeAsset;
+
+  private birthdayBanner: BirthdayBannerAsset;
+  private confettiRain: ConfettiRainAsset;
 
   private callbacks: DioramaCallbacks;
   private activeInspectId: InspectMemoryId | null = null;
@@ -60,7 +76,7 @@ export class DioramaEngine {
     const { scene, camera, renderer, isSoftwareGl } = this.ctx;
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-    // Lighting & expanded rounded oak tabletop stage
+    // Lighting & expanded rounded oak tabletop stage (6.68 x 3.75)
     this.lighting = createLighting(scene, isSoftwareGl);
     createDeskStage(scene, maxAniso);
 
@@ -68,16 +84,35 @@ export class DioramaEngine {
     this.cameraRig = createCameraRig(camera, renderer.domElement, isSoftwareGl);
     this.particles = createParticleSystem(scene, camera);
 
-    // Mount all 9 composite procedural 3D props
+    // Mount all 11 composite procedural 3D props (9 keepsakes + turntable + 22nd cake)
     this.miata = createMiata(isSoftwareGl);
     this.coffee = createCoffeeSet(maxAniso, isSoftwareGl);
     this.daisies = createDaisies();
     this.champy = createChampy(isSoftwareGl);
     this.rubiks = createRubiksCube();
     this.cards = createCardStack(maxAniso, isSoftwareGl);
+    this.pingPong = createPingPong();
+    this.takoyaki = createTakoyaki();
     this.photoFrame = createPhotoFrame(maxAniso);
     this.vinyl = createVinylPlayer(maxAniso);
     this.cake = createBirthdayCake(isSoftwareGl);
+
+    // Sync exact coordinates from MEMORY_MAP / specs so spacing and camera focus never drift
+    this.miata.group.position.set(...MEMORY_MAP.miata.position);
+    this.coffee.group.position.set(...MEMORY_MAP.coffee.position);
+    this.daisies.group.position.set(...MEMORY_MAP.daisies.position);
+    this.champy.group.position.set(...MEMORY_MAP.champy.position);
+    this.rubiks.group.position.set(...MEMORY_MAP.rubiks.position);
+    this.cards.group.position.set(...MEMORY_MAP.cards.position);
+    this.pingPong.group.position.set(...MEMORY_MAP.pingpong.position);
+    this.takoyaki.group.position.set(...MEMORY_MAP.takoyaki.position);
+    this.photoFrame.group.position.set(...MEMORY_MAP.photo.position);
+    this.vinyl.group.position.set(...VINYL_SPEC.position);
+    this.cake.group.position.set(...CAKE_SPEC.position);
+
+    // Mount post-blow celebration rig (fairy-lit twine bunting + 400-piece GPU-instanced confetti rain)
+    this.birthdayBanner = createBirthdayBanner(maxAniso, isSoftwareGl);
+    this.confettiRain = createConfettiRain();
 
     scene.add(
       this.miata.group,
@@ -86,9 +121,13 @@ export class DioramaEngine {
       this.champy.group,
       this.rubiks.group,
       this.cards.group,
+      this.pingPong.group,
+      this.takoyaki.group,
       this.photoFrame.group,
       this.vinyl.group,
       this.cake.group,
+      this.birthdayBanner.group,
+      this.confettiRain.mesh,
     );
 
     // Drag-safe raycasting against simplified hit proxies
@@ -105,6 +144,8 @@ export class DioramaEngine {
     this.interaction.registerHitProxy('champy', this.champy.hitProxy);
     this.interaction.registerHitProxy('rubiks', this.rubiks.hitProxy);
     this.interaction.registerHitProxy('cards', this.cards.hitProxy);
+    this.interaction.registerHitProxy('pingpong', this.pingPong.hitProxy);
+    this.interaction.registerHitProxy('takoyaki', this.takoyaki.hitProxy);
     this.interaction.registerHitProxy('photo', this.photoFrame.hitProxy);
     this.interaction.registerHitProxy('vinyl', this.vinyl.hitProxy);
     this.interaction.registerHitProxy('cake', this.cake.hitProxy);
@@ -153,25 +194,13 @@ export class DioramaEngine {
     this.daisies.setInspecting(false);
     this.rubiks.setInspecting(false);
     this.cards.setInspecting(false);
+    this.pingPong.setInspecting(false);
     this.interaction.setInspectTargets(null);
   }
 
   enterInspectMode(id: InspectMemoryId) {
     this.clearInspectState();
     this.activeInspectId = id;
-
-    if (id === 'daisies') {
-      this.daisies.setInspecting(true);
-      this.daisies.group.getWorldPosition(_targetScratch);
-      _targetScratch.y += 0.44;
-      _offsetScratch.set(0.45, 0.34, 1.02);
-      this.cameraRig.enterInspectView(_targetScratch, _offsetScratch, 0.72, 2.2);
-      this.interaction.setInspectTargets(
-        [{ id: 'daisies', object: this.daisies.envelopeHitProxy }],
-        () => this.callbacks.onInspectAction?.('daisies'),
-      );
-      return;
-    }
 
     if (id === 'coffee') {
       this.coffee.resetMix();
@@ -190,7 +219,6 @@ export class DioramaEngine {
       this.rubiks.setInspecting(true);
       this.rubiks.group.getWorldPosition(_targetScratch);
       _targetScratch.y += 0.16;
-      // Classic 3/4 view showing front (+Z), top (+Y), and right (+X) faces clearly
       _offsetScratch.set(0.56, 0.46, 0.62);
       this.cameraRig.enterInspectView(_targetScratch, _offsetScratch, 0.55, 1.8);
       this.interaction.setInspectTargets(
@@ -211,6 +239,33 @@ export class DioramaEngine {
         [{ id: 'cards', object: this.cards.hitProxy }],
         () => this.callbacks.onInspectAction?.('cards'),
       );
+      return;
+    }
+
+    if (id === 'pingpong') {
+      this.pingPong.setInspecting(true);
+      this.pingPong.resetRally();
+      this.pingPong.group.getWorldPosition(_targetScratch);
+      _targetScratch.y += 0.34;
+      _offsetScratch.set(-0.38, 0.44, 0.92);
+      this.cameraRig.enterInspectView(_targetScratch, _offsetScratch, 0.65, 2.1);
+      this.interaction.setInspectTargets(
+        [{ id: 'pingpong', object: this.pingPong.actionHitProxy }],
+        () => this.callbacks.onInspectAction?.('pingpong'),
+      );
+      return;
+    }
+
+    if (id === 'takoyaki') {
+      this.takoyaki.resetPieces();
+      this.takoyaki.group.getWorldPosition(_targetScratch);
+      _targetScratch.y += 0.09;
+      _offsetScratch.set(0.32, 0.54, 0.68);
+      this.cameraRig.enterInspectView(_targetScratch, _offsetScratch, 0.56, 1.8);
+      this.interaction.setInspectTargets(
+        [{ id: 'takoyaki', object: this.takoyaki.actionHitProxy }],
+        () => this.callbacks.onInspectAction?.('takoyaki'),
+      );
     }
   }
 
@@ -224,12 +279,6 @@ export class DioramaEngine {
   }
 
   // Sub-interaction triggers during 3D Inspect Mode
-  triggerDaisyEnvelopePulse() {
-    this.daisies.triggerEnvelopePulse();
-    this.daisies.group.getWorldPosition(_originScratch);
-    this.particles.spawnDaisyPetals(_originScratch, 7);
-  }
-
   setCoffeeMixProgress(progress: number, impulseStrength = 0) {
     this.coffee.setMixProgress(progress);
     if (impulseStrength > 0) {
@@ -243,6 +292,23 @@ export class DioramaEngine {
 
   triggerCardsDeal(onComplete?: () => void) {
     this.cards.triggerDeal(onComplete);
+  }
+
+  triggerPingPongBounce(): { count: number; completed: boolean } | null {
+    const res = this.pingPong.triggerBounce();
+    if (res?.completed) {
+      this.pingPong.getBallWorldPosition(_originScratch);
+      _originScratch.y += 0.14;
+      this.particles.spawnSparkleBurst(_originScratch, 18);
+    }
+    return res;
+  }
+
+  triggerTakoyakiEat(): number | null {
+    const res = this.takoyaki.eatNextPiece();
+    if (!res) return null;
+    this.particles.spawnTakoyakiPuff(res.worldPos);
+    return res.remaining;
   }
 
   triggerPropAnimation(id: PropId) {
@@ -268,6 +334,12 @@ export class DioramaEngine {
         break;
       case 'cards':
         this.cards.triggerTap();
+        break;
+      case 'pingpong':
+        this.pingPong.triggerTap();
+        break;
+      case 'takoyaki':
+        this.takoyaki.triggerTap();
         break;
       case 'photo':
         this.photoFrame.triggerTap();
@@ -301,12 +373,17 @@ export class DioramaEngine {
   extinguishCake() {
     this.cake.extinguish();
     this.cake.getWickWorldPosition(_originScratch);
-    this.particles.spawnCandleSmoke(_originScratch, 11);
+    this.particles.spawnCandleSmoke(_originScratch, 12);
     this.cake.group.getWorldPosition(_originScratch);
-    this.particles.spawnConfetti(_originScratch, 48);
+    // Launch descending fairy-lit "HAPPY BIRTHDAY BEB" bunting + 30s persistent tabletop confetti rain
+    this.birthdayBanner.reveal();
+    this.confettiRain.startCelebration(_originScratch);
+    this.cameraRig.focusCelebration();
   }
 
   relightCake() {
+    this.birthdayBanner.retract();
+    this.confettiRain.clearAndFadeOut();
     this.cake.relight();
   }
 
@@ -326,9 +403,13 @@ export class DioramaEngine {
     this.champy.update(elapsed, delta);
     this.rubiks.update(elapsed, delta);
     this.cards.update(elapsed, delta);
+    this.pingPong.update(elapsed, delta);
+    this.takoyaki.update(elapsed, delta);
     this.photoFrame.update(elapsed, delta);
     this.vinyl.update(elapsed, delta, (origin) => this.particles.spawnMusicNote(origin));
     this.cake.update(elapsed, delta);
+    this.birthdayBanner.update(elapsed, delta);
+    this.confettiRain.update(elapsed, delta);
     this.particles.update(delta);
 
     this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
@@ -351,6 +432,8 @@ export class DioramaEngine {
     this.resizeObserver?.disconnect();
     this.interaction.dispose();
     this.cameraRig.dispose();
+    this.birthdayBanner.dispose();
+    this.confettiRain.dispose();
     this.particles.dispose();
     this.ctx.dispose();
   }

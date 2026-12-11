@@ -167,7 +167,7 @@ export function FinaleOverlay({
           </header>
 
           {/* Scrollable Ruled Scratch-Paper Sheet */}
-          <div className="ios-scroll scratch-paper-ruled relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pt-6 pb-6 sm:px-7">
+          <div className="ios-scroll stationery-scroll scratch-paper-ruled relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pt-6 pb-6 sm:px-7">
             <h2
               id="finale-letter-title"
               className="font-display text-3xl font-semibold leading-tight text-[#2B2523] [text-wrap:balance] sm:text-[36px]"

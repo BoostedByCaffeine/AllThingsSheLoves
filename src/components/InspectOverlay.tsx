@@ -8,11 +8,15 @@ interface InspectOverlayProps {
   coffeeProgress: number; // 0..1
   rubiksMoveIndex: number; // 0..3
   cardsDealt: boolean;
+  pingPongBounces: number; // 0..5
+  takoyakiLeft: number; // 4..0
   onBackToDesk: () => void;
   onReadLetterDirect: () => void;
   onCoffeeTapMix: () => void;
   onRubiksTurnMove: () => void;
   onCardsDeal: () => void;
+  onPingPongBounce: () => void;
+  onTakoyakiEat: () => void;
 }
 
 export function InspectOverlay({
@@ -22,11 +26,15 @@ export function InspectOverlay({
   coffeeProgress,
   rubiksMoveIndex,
   cardsDealt,
+  pingPongBounces,
+  takoyakiLeft,
   onBackToDesk,
   onReadLetterDirect,
   onCoffeeTapMix,
   onRubiksTurnMove,
   onCardsDeal,
+  onPingPongBounce,
+  onTakoyakiEat,
 }: InspectOverlayProps) {
   if (!inspectId) return null;
 
@@ -82,14 +90,6 @@ export function InspectOverlay({
 
         {/* Bottom Contextual Interaction Prompt (leaves central 3D subject 100% unobstructed) */}
         <div className="flex justify-center">
-          {inspectId === 'daisies' && (
-            <div className={`pointer-events-auto rounded-xl border px-4 py-2.5 text-center shadow-sm ${surfaceClass}`}>
-              <p className="text-xs font-medium sm:text-[13px]">
-                Drag to inspect · Tap the letter tucked in the bouquet
-              </p>
-            </div>
-          )}
-
           {inspectId === 'coffee' && (
             <div
               className={`pointer-events-auto flex w-full max-w-[330px] flex-col items-center rounded-xl border px-4 py-3 text-center shadow-sm ${surfaceClass}`}
@@ -158,6 +158,40 @@ export function InspectOverlay({
                 className="min-h-[36px] px-2 text-xs font-medium sm:text-[13px] cursor-pointer disabled:opacity-75"
               >
                 {cardsDealt ? 'Dealing the cards...' : 'Tap the cards to deal'}
+              </button>
+            </div>
+          )}
+
+          {inspectId === 'pingpong' && (
+            <div
+              className={`pointer-events-auto flex flex-col items-center gap-1.5 rounded-xl border px-4 py-2.5 text-center shadow-sm ${surfaceClass}`}
+            >
+              <button
+                type="button"
+                onClick={onPingPongBounce}
+                disabled={pingPongBounces >= 5}
+                className="min-h-[36px] px-2 text-xs font-medium tabular-nums sm:text-[13px] cursor-pointer disabled:opacity-80"
+              >
+                {pingPongBounces >= 5
+                  ? 'Nice rally! (5 / 5)'
+                  : `Tap the paddle to bounce the ball (${pingPongBounces} / 5)`}
+              </button>
+            </div>
+          )}
+
+          {inspectId === 'takoyaki' && (
+            <div
+              className={`pointer-events-auto flex flex-col items-center gap-1.5 rounded-xl border px-4 py-2.5 text-center shadow-sm ${surfaceClass}`}
+            >
+              <button
+                type="button"
+                onClick={onTakoyakiEat}
+                disabled={takoyakiLeft <= 0}
+                className="min-h-[36px] px-2 text-xs font-medium tabular-nums sm:text-[13px] cursor-pointer disabled:opacity-80"
+              >
+                {takoyakiLeft <= 0
+                  ? 'All gone!'
+                  : `Tap the takoyaki to eat (${takoyakiLeft} left)`}
               </button>
             </div>
           )}

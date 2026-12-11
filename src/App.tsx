@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MicBlowDetector, type BlowUpdate } from './audio/micBlowDetector';
 import { MusicPlayerController, type MusicPlayerState } from './audio/musicPlayer';
 import { sfx } from './audio/sfx';
+import { BouquetStageModal } from './components/BouquetStageModal';
 import { EnvelopeLetter } from './components/EnvelopeLetter';
 import { FinaleOverlay } from './components/FinaleOverlay';
 import { HudOverlay } from './components/HudOverlay';
@@ -56,13 +57,16 @@ export default function App() {
   const [activeProp, setActiveProp] = useState<PropId | null>(null);
   const [hoveredProp, setHoveredProp] = useState<PropId | null>(null);
 
-  // 3D Inspect Mode & Envelope-to-Letter states
+  // Center-stage Bouquet Modal, 3D Inspect Mode & Envelope-to-Letter states
+  const [bouquetOpen, setBouquetOpen] = useState(false);
   const [inspectProp, setInspectProp] = useState<InspectMemoryId | null>(null);
   const [envelopeMemoryId, setEnvelopeMemoryId] = useState<MemoryId | null>(null);
   const [openMemoryId, setOpenMemoryId] = useState<MemoryId | null>(null);
   const [coffeeProgress, setCoffeeProgress] = useState(0);
   const [rubiksMoveIndex, setRubiksMoveIndex] = useState(0);
   const [cardsDealt, setCardsDealt] = useState(false);
+  const [pingPongBounces, setPingPongBounces] = useState(0);
+  const [takoyakiLeft, setTakoyakiLeft] = useState(4);
 
   const [musicModalOpen, setMusicModalOpen] = useState(false);
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -97,6 +101,8 @@ export default function App() {
     coffeeProgress,
     rubiksMoveIndex,
     cardsDealt,
+    pingPongBounces,
+    takoyakiLeft,
     envelopeMemoryId,
     openMemoryId,
   });
@@ -108,6 +114,8 @@ export default function App() {
     coffeeProgress,
     rubiksMoveIndex,
     cardsDealt,
+    pingPongBounces,
+    takoyakiLeft,
     envelopeMemoryId,
     openMemoryId,
   };
@@ -167,9 +175,10 @@ export default function App() {
         engineRef.current?.extinguishCake();
         sfx.playCelebration();
         window.clearTimeout(letterTimerRef.current);
+        // Wait 1.8s so she sees candle smoke, descending fairy-lit bunting, and first settling confetti
         letterTimerRef.current = window.setTimeout(() => {
           setFinaleStage('letter');
-        }, 1200);
+        }, 1800);
       },
     );
     blowDetectorRef.current = detector;
@@ -179,7 +188,7 @@ export default function App() {
     };
   }, []);
 
-  // Trigger Twilight + unlock cake once all 7 memories are opened (after closing the 7th letter)
+  // Trigger Twilight + unlock cake once all 9 memories are opened (after closing the 9th letter)
   const triggerFinaleUnlockIfReady = useCallback(
     (nextCount: number) => {
       if (nextCount >= TOTAL_MEMORIES && !stateRef.current.finaleUnlocked) {
@@ -189,15 +198,15 @@ export default function App() {
         engineRef.current?.setLightingMode('twilight');
         engineRef.current?.setCakeUnlocked(true);
         sfx.playUnlockShimmer();
-        showToast('All 7 memories opened · Your birthday cake is lit', 4600);
+        showToast('All 9 memories opened · Your birthday cake is lit', 4600);
       }
     },
     [showToast],
   );
 
-  // Trigger the reusable Envelope-to-Letter transition for any 3D Inspect Mode keepsake
+  // Trigger the reusable Envelope-to-Letter transition for any 3D Inspect / Bouquet keepsake
   const launchEnvelopeReveal = useCallback(
-    (id: InspectMemoryId) => {
+    (id: MemoryId) => {
       markVisited(id);
       setEnvelopeMemoryId(id);
     },
@@ -263,36 +272,65 @@ export default function App() {
     });
   }, [launchEnvelopeReveal]);
 
-  // Daisies tucked 3D envelope tap handler
-  const handleDaisyEnvelopeTap = useCallback(() => {
-    if (stateRef.current.inspectProp !== 'daisies') return;
+  // Ping Pong 5-bounce rally handler
+  const handlePingPongBounce = useCallback(() => {
+    if (stateRef.current.inspectProp !== 'pingpong') return;
     if (stateRef.current.envelopeMemoryId || stateRef.current.openMemoryId) return;
 
-    engineRef.current?.triggerDaisyEnvelopePulse();
-    sfx.playChime(659.25);
-    window.clearTimeout(inspectRevealTimerRef.current);
-    inspectRevealTimerRef.current = window.setTimeout(() => {
-      launchEnvelopeReveal('daisies');
-    }, 240);
+    const res = engineRef.current?.triggerPingPongBounce();
+    if (!res) return;
+
+    setPingPongBounces(res.count);
+    sfx.playPingPongTok(res.count - 1);
+
+    if (res.completed) {
+      sfx.playUnlockShimmer();
+      window.clearTimeout(inspectRevealTimerRef.current);
+      inspectRevealTimerRef.current = window.setTimeout(() => {
+        launchEnvelopeReveal('pingpong');
+      }, 680);
+    }
+  }, [launchEnvelopeReveal]);
+
+  // Takoyaki 4-piece tap-to-eat handler
+  const handleTakoyakiEat = useCallback(() => {
+    if (stateRef.current.inspectProp !== 'takoyaki') return;
+    if (stateRef.current.envelopeMemoryId || stateRef.current.openMemoryId) return;
+
+    const remaining = engineRef.current?.triggerTakoyakiEat();
+    if (remaining === null || remaining === undefined) return;
+
+    setTakoyakiLeft(remaining);
+    sfx.playTakoyakiPop(4 - remaining);
+
+    if (remaining <= 0) {
+      window.clearTimeout(inspectRevealTimerRef.current);
+      // Pause 0.4s on the empty boat before unfolding the Takoyaki letter
+      inspectRevealTimerRef.current = window.setTimeout(() => {
+        launchEnvelopeReveal('takoyaki');
+      }, 400);
+    }
   }, [launchEnvelopeReveal]);
 
   // Dispatch 3D Inspect Mode raycast taps from DioramaEngine
   const handleInspectAction = useCallback(
     (propId: InspectMemoryId) => {
-      if (propId === 'daisies') {
-        handleDaisyEnvelopeTap();
-      } else if (propId === 'coffee') {
+      if (propId === 'coffee') {
         advanceCoffeeMix(0.34, 1.0);
       } else if (propId === 'rubiks') {
         handleRubiksTurn();
       } else if (propId === 'cards') {
         handleCardsDeal();
+      } else if (propId === 'pingpong') {
+        handlePingPongBounce();
+      } else if (propId === 'takoyaki') {
+        handleTakoyakiEat();
       }
     },
-    [handleDaisyEnvelopeTap, advanceCoffeeMix, handleRubiksTurn, handleCardsDeal],
+    [advanceCoffeeMix, handleRubiksTurn, handleCardsDeal, handlePingPongBounce, handleTakoyakiEat],
   );
 
-  // Unified handler for 3D desk taps and 8-item bottom switcher clicks
+  // Unified handler for 3D desk taps and 10-item bottom switcher clicks
   const handleSelectProp = useCallback(
     (propId: PropId) => {
       window.clearTimeout(modalDelayRef.current);
@@ -306,6 +344,7 @@ export default function App() {
           showToast(`Open all ${TOTAL_MEMORIES} memories first (${stateRef.current.visitedCount} / ${TOTAL_MEMORIES})`);
           return;
         }
+        setBouquetOpen(false);
         setInspectProp(null);
         setEnvelopeMemoryId(null);
         setOpenMemoryId(null);
@@ -327,6 +366,7 @@ export default function App() {
       setEnvelopeMemoryId(null);
 
       if (propId === 'vinyl') {
+        setBouquetOpen(false);
         setInspectProp(null);
         setOpenMemoryId(null);
         engineRef.current?.focusOnProp('vinyl');
@@ -340,22 +380,37 @@ export default function App() {
 
       setMusicModalOpen(false);
 
-      // Four 3D-inspected keepsakes (Daisies, Coffee, Rubik's, Cards)
+      // Daisies -> Center-stage wrapped 3D bouquet overlay (desk camera NEVER zooms!)
+      if (propId === 'daisies') {
+        setInspectProp(null);
+        setOpenMemoryId(null);
+        engineRef.current?.triggerPropAnimation('daisies');
+        setBouquetOpen(true);
+        return;
+      }
+
+      setBouquetOpen(false);
+
+      // Five 3D-inspected keepsakes (Coffee, Rubik's, Cards, Ping Pong, Takoyaki)
       if (isInspectMemoryId(propId)) {
         setOpenMemoryId(null);
         setInspectProp(propId);
         setCoffeeProgress(0);
         setRubiksMoveIndex(0);
         setCardsDealt(false);
+        setPingPongBounces(0);
+        setTakoyakiLeft(4);
         engineRef.current?.enterInspectMode(propId);
         if (propId === 'coffee') {
           sfx.playIceClink();
         } else if (propId === 'rubiks') {
           sfx.playCubeClack();
-        } else if (propId === 'cards') {
+        } else if (propId === 'pingpong') {
+          sfx.playPingPongTok(0);
+        } else if (propId === 'takoyaki') {
           sfx.playPop();
         } else {
-          sfx.playChime(587.33);
+          sfx.playPop();
         }
         return;
       }
@@ -447,17 +502,18 @@ export default function App() {
     return () => window.removeEventListener('devicemotion', onDeviceMotion);
   }, [inspectProp, advanceCoffeeMix]);
 
-  // Temporarily disable Three.js OrbitControls whenever any modal, envelope, or intro overlay is open
-  // so canvas touch handlers never block vertical mobile scrolling
+  // Temporarily disable Three.js OrbitControls whenever any modal, bouquet stage, envelope, or intro is open
+  // so canvas touch handlers never block vertical mobile scrolling or bouquet rotation
   useEffect(() => {
     const controlsLocked =
       !introDismissed ||
+      bouquetOpen ||
       Boolean(openMemoryId) ||
       Boolean(envelopeMemoryId) ||
       musicModalOpen ||
       finaleStage === 'letter';
     engineRef.current?.setControlsEnabled(!controlsLocked);
-  }, [introDismissed, openMemoryId, envelopeMemoryId, musicModalOpen, finaleStage]);
+  }, [introDismissed, bouquetOpen, openMemoryId, envelopeMemoryId, musicModalOpen, finaleStage]);
 
   // Sync lighting mode to Three.js engine, document body, and iOS Safari theme-color
   useEffect(() => {
@@ -474,7 +530,6 @@ export default function App() {
   const handleEnterFromIntro = useCallback(() => {
     sfx.unlock();
 
-    // Non-blocking iOS Safari DeviceMotionEvent permission request
     try {
       const DME = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
       if (DME && typeof DME.requestPermission === 'function') {
@@ -488,6 +543,22 @@ export default function App() {
 
     setIntroDismissed(true);
     engineRef.current?.enterDeskFromIntro();
+  }, []);
+
+  const handleCloseBouquet = useCallback(() => {
+    setBouquetOpen(false);
+    setActiveProp(null);
+    triggerFinaleUnlockIfReady(stateRef.current.visitedCount);
+  }, [triggerFinaleUnlockIfReady]);
+
+  const handleBouquetOpenLetter = useCallback(() => {
+    setBouquetOpen(false);
+    sfx.playChime(659.25);
+    launchEnvelopeReveal('daisies');
+  }, [launchEnvelopeReveal]);
+
+  const handleBouquetRevealSound = useCallback(() => {
+    sfx.playMagicChime();
   }, []);
 
   const handleBackToDeskFromInspect = useCallback(() => {
@@ -514,21 +585,29 @@ export default function App() {
   }, []);
 
   const handleCloseMemory = useCallback(() => {
+    const wasInspecting = Boolean(stateRef.current.inspectProp);
+    const wasDaisies = stateRef.current.openMemoryId === 'daisies';
     setOpenMemoryId(null);
     setEnvelopeMemoryId(null);
     setInspectProp(null);
     setActiveProp(null);
-    engineRef.current?.focusOverview();
+    // Keep main desk camera calm if returning from Daisies bouquet flow; return smoothly to overview otherwise
+    if (!wasDaisies || wasInspecting) {
+      engineRef.current?.focusOverview();
+    }
     triggerFinaleUnlockIfReady(stateRef.current.visitedCount);
   }, [triggerFinaleUnlockIfReady]);
 
   const handleNavigateMemory = useCallback(
     (nextId: MemoryId) => {
+      setBouquetOpen(false);
       setInspectProp(null);
       setEnvelopeMemoryId(null);
       setActiveProp(nextId);
       setOpenMemoryId(nextId);
-      engineRef.current?.focusOnProp(nextId);
+      if (nextId !== 'daisies') {
+        engineRef.current?.focusOnProp(nextId);
+      }
       engineRef.current?.triggerPropAnimation(nextId);
       sfx.playChime(587.33);
       markVisited(nextId);
@@ -545,6 +624,7 @@ export default function App() {
   const handleResetOverview = useCallback(() => {
     window.clearTimeout(inspectRevealTimerRef.current);
     blowDetectorRef.current?.stop();
+    setBouquetOpen(false);
     setInspectProp(null);
     setEnvelopeMemoryId(null);
     setOpenMemoryId(null);
@@ -631,9 +711,9 @@ export default function App() {
       {/* Sleek Frosted-Glass Intro Curtain (Audio & DeviceMotion Gesture Unlock) */}
       <IntroOverlay onEnter={handleEnterFromIntro} />
 
-      {/* Minimal Semantic HUD & 8-Tab Bottom Switcher (hidden during Intro or 3D Inspect Mode) */}
+      {/* Minimal Semantic HUD & 10-Tab Bottom Switcher (hidden during Intro, Bouquet Stage, or 3D Inspect Mode) */}
       <HudOverlay
-        visible={introDismissed && !inspectProp}
+        visible={introDismissed && !inspectProp && !bouquetOpen}
         visitedIds={visitedIds}
         activeProp={activeProp}
         hoveredProp={hoveredProp}
@@ -653,7 +733,16 @@ export default function App() {
         onOpenVinylModal={() => handleSelectProp('vinyl')}
       />
 
-      {/* Reusable 3D Inspect Stage HUD for Daisies, Coffee, Rubik's Cube, and Card Stack */}
+      {/* Dedicated Center-Stage Wrapped 3D Daisy Bouquet Modal with Shine-Shine Reveal */}
+      <BouquetStageModal
+        open={bouquetOpen}
+        lightingMode={lightingMode}
+        onClose={handleCloseBouquet}
+        onOpenLetter={handleBouquetOpenLetter}
+        onRevealSound={handleBouquetRevealSound}
+      />
+
+      {/* Reusable 3D Inspect Stage HUD for Coffee, Rubik's Cube, Card Stack, Ping Pong & Takoyaki */}
       <InspectOverlay
         inspectId={inspectProp && !envelopeMemoryId && !openMemoryId ? inspectProp : null}
         lightingMode={lightingMode}
@@ -661,11 +750,15 @@ export default function App() {
         coffeeProgress={coffeeProgress}
         rubiksMoveIndex={rubiksMoveIndex}
         cardsDealt={cardsDealt}
+        pingPongBounces={pingPongBounces}
+        takoyakiLeft={takoyakiLeft}
         onBackToDesk={handleBackToDeskFromInspect}
         onReadLetterDirect={handleReadLetterDirect}
         onCoffeeTapMix={() => advanceCoffeeMix(0.34, 1.0)}
         onRubiksTurnMove={handleRubiksTurn}
         onCardsDeal={handleCardsDeal}
+        onPingPongBounce={handlePingPongBounce}
+        onTakoyakiEat={handleTakoyakiEat}
       />
 
       {/* Reusable Sealed Cream Envelope -> Scratch-Paper Letter Unfolding Transition */}
@@ -675,7 +768,7 @@ export default function App() {
         onAnimationComplete={handleEnvelopeAnimationComplete}
       />
 
-      {/* Scratch-Paper Stationery Letter Modal with Paperclipped Flippable Polaroids */}
+      {/* Scratch-Paper Stationery Letter Modal with Paperclipped Natural-Aspect Flippable Polaroids */}
       <MemoryModal
         memory={openMemory}
         onClose={handleCloseMemory}

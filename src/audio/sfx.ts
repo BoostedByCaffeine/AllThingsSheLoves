@@ -264,6 +264,113 @@ class SoundEffects {
     src.start(now);
   }
 
+  playMagicChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Sparkling ascending celesta-like arpeggio for the wrapped bouquet shine-shine reveal
+    const notes = [659.25, 880.0, 1174.66, 1318.51, 1760.0];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const harmonic = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      harmonic.type = 'triangle';
+      const t0 = now + i * 0.058;
+      osc.frequency.setValueAtTime(freq, t0);
+      harmonic.frequency.setValueAtTime(freq * 2, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.048, t0 + 0.016);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.72);
+      const hGain = ctx.createGain();
+      hGain.gain.setValueAtTime(0.18, t0);
+      osc.connect(gain);
+      harmonic.connect(hGain);
+      hGain.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      harmonic.start(t0);
+      osc.stop(t0 + 0.76);
+      harmonic.stop(t0 + 0.76);
+    });
+  }
+
+  playPingPongTok(pitchStep = 0) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Hollow wooden blade + crisp celluloid ping pong ball "tok"
+    const pitchMul = 1 + pitchStep * 0.035;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(840 * pitchMul, now);
+    osc.frequency.exponentialRampToValueAtTime(410 * pitchMul, now + 0.042);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.068);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.075);
+
+    // Subtle hollow resonance ping
+    const ping = ctx.createOscillator();
+    const pGain = ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(1620 * pitchMul, now);
+    ping.frequency.exponentialRampToValueAtTime(1260 * pitchMul, now + 0.03);
+    pGain.gain.setValueAtTime(0.0001, now);
+    pGain.gain.exponentialRampToValueAtTime(0.055, now + 0.003);
+    pGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+    ping.connect(pGain);
+    pGain.connect(ctx.destination);
+    ping.start(now);
+    ping.stop(now + 0.048);
+  }
+
+  playTakoyakiPop(biteIndex = 0) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const lift = 1 + biteIndex * 0.07;
+
+    // Cute soft bubble-pop + delicate crisp crunch
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320 * lift, now);
+    osc.frequency.exponentialRampToValueAtTime(720 * lift, now + 0.068);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.095, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.125);
+
+    const len = Math.floor(ctx.sampleRate * 0.045);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2100, now);
+    bp.Q.setValueAtTime(1.6, now);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.07, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+  }
+
   playCelebration() {
     const ctx = this.ensureContext();
     if (!ctx) return;

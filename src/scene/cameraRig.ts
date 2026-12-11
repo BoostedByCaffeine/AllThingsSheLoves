@@ -7,6 +7,7 @@ export interface CameraRig {
   setControlsEnabled: (enabled: boolean) => void;
   enterDeskFromIntro: () => void;
   focusOnProp: (id: PropId) => void;
+  focusCelebration: () => void;
   enterInspectView: (target: THREE.Vector3, offset: THREE.Vector3, minDist: number, maxDist: number) => void;
   exitInspectView: () => void;
   focusOverview: () => void;
@@ -31,7 +32,7 @@ export function createCameraRig(
   controls.minPolarAngle = 0.26;
   controls.maxPolarAngle = Math.PI / 2.15;
   controls.minDistance = 1.6;
-  controls.maxDistance = 12.8;
+  controls.maxDistance = 13.5;
   controls.rotateSpeed = 0.72;
   controls.zoomSpeed = 0.8;
   controls.target.set(...OVERVIEW_CAMERA.target);
@@ -83,7 +84,7 @@ export function createCameraRig(
       controls.minPolarAngle = 0.26;
       controls.maxPolarAngle = Math.PI / 2.15;
       controls.minDistance = 1.6;
-      controls.maxDistance = 12.8;
+      controls.maxDistance = 13.5;
 
       const spec = PROP_FOCUS_MAP[id];
       _desiredTarget.set(...spec.target);
@@ -97,6 +98,25 @@ export function createCameraRig(
       }
 
       transitionLambda = isSoftwareGl ? 10 : 5.6;
+      isTransitioning = true;
+    },
+    focusCelebration() {
+      inspecting = false;
+      controls.minPolarAngle = 0.26;
+      controls.maxPolarAngle = Math.PI / 2.15;
+      controls.minDistance = 1.6;
+      controls.maxDistance = 13.5;
+
+      // Frame smoking 22nd cake, descending "HAPPY BIRTHDAY BEB" bunting, and tabletop confetti
+      if (isPortrait) {
+        _desiredTarget.set(0, 0.78, -0.35);
+        _desiredPos.set(0, 2.95, 7.65);
+      } else {
+        _desiredTarget.set(0, 0.86, -0.35);
+        _desiredPos.set(0, 2.05, 5.15);
+      }
+
+      transitionLambda = isSoftwareGl ? 10 : 3.4;
       isTransitioning = true;
     },
     enterInspectView(target: THREE.Vector3, offset: THREE.Vector3, minDist: number, maxDist: number) {
@@ -121,7 +141,7 @@ export function createCameraRig(
       controls.minPolarAngle = 0.26;
       controls.maxPolarAngle = Math.PI / 2.15;
       controls.minDistance = 1.6;
-      controls.maxDistance = 12.8;
+      controls.maxDistance = 13.5;
       setOverviewTargets();
       transitionLambda = isSoftwareGl ? 10 : 5.2;
       isTransitioning = true;
@@ -131,7 +151,7 @@ export function createCameraRig(
       controls.minPolarAngle = 0.26;
       controls.maxPolarAngle = Math.PI / 2.15;
       controls.minDistance = 1.6;
-      controls.maxDistance = 12.8;
+      controls.maxDistance = 13.5;
       setOverviewTargets();
       transitionLambda = isSoftwareGl ? 10 : 5.4;
       isTransitioning = true;

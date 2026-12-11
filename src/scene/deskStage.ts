@@ -134,13 +134,36 @@ function createRoundedRectShape(w: number, h: number, r: number): THREE.Shape {
   return s;
 }
 
+export const DESK_DIMS = {
+  width: 6.68,
+  depth: 3.75,
+  radius: 0.38,
+  topY: 0,
+} as const;
+
+/**
+ * Exact signed-distance check for whether an (x, z) point lies inside the rounded tabletop
+ * with an optional inward margin so settled confetti never overhangs rounded corners.
+ */
+export function isInsideDeskBounds(x: number, z: number, margin = 0.06): boolean {
+  const halfW = DESK_DIMS.width / 2 - margin;
+  const halfD = DESK_DIMS.depth / 2 - margin;
+  const r = Math.max(0.02, DESK_DIMS.radius - margin);
+  const qx = Math.abs(x) - (halfW - r);
+  const qz = Math.abs(z) - (halfD - r);
+  const outX = Math.max(qx, 0);
+  const outZ = Math.max(qz, 0);
+  const dist = Math.hypot(outX, outZ) + Math.min(Math.max(qx, qz), 0) - r;
+  return dist <= 0;
+}
+
 export function createDeskStage(scene: THREE.Scene, maxAnisotropy: number): THREE.Group {
   const group = new THREE.Group();
   const { map, bumpMap } = createOakTexture(maxAnisotropy);
 
-  const width = 6.16;
-  const depth = 3.55;
-  const radius = 0.36;
+  const width = DESK_DIMS.width;
+  const depth = DESK_DIMS.depth;
+  const radius = DESK_DIMS.radius;
   const thickness = 0.16;
   const bevel = 0.03;
 
@@ -183,7 +206,7 @@ export function createDeskStage(scene: THREE.Scene, maxAnisotropy: number): THRE
   group.add(tabletop);
 
   // Recessed darker walnut under-apron
-  const apronShape = createRoundedRectShape(width - 0.62, depth - 0.54, 0.24);
+  const apronShape = createRoundedRectShape(width - 0.64, depth - 0.56, 0.25);
   const apronGeo = new THREE.ExtrudeGeometry(apronShape, {
     depth: 0.14,
     bevelEnabled: true,
@@ -212,10 +235,10 @@ export function createDeskStage(scene: THREE.Scene, maxAnisotropy: number): THRE
   });
 
   const legOffsets: Array<[number, number, number, number]> = [
-    [-2.48, -1.24, -0.09, 0.07],
-    [2.48, -1.24, 0.09, 0.07],
-    [-2.48, 1.24, -0.09, -0.07],
-    [2.48, 1.24, 0.09, -0.07],
+    [-2.74, -1.32, -0.09, 0.07],
+    [2.74, -1.32, 0.09, 0.07],
+    [-2.74, 1.32, -0.09, -0.07],
+    [2.74, 1.32, 0.09, -0.07],
   ];
 
   for (const [lx, lz, rz, rx] of legOffsets) {
@@ -253,7 +276,7 @@ export function createDeskStage(scene: THREE.Scene, maxAnisotropy: number): THRE
   linenTex.repeat.set(3, 7);
   linenTex.anisotropy = maxAnisotropy;
 
-  const runnerGeo = new THREE.BoxGeometry(1.18, 0.008, 2.86);
+  const runnerGeo = new THREE.BoxGeometry(1.18, 0.008, 2.98);
   const runnerMat = new THREE.MeshStandardMaterial({
     map: linenTex,
     color: '#FFFFFF',
@@ -261,24 +284,24 @@ export function createDeskStage(scene: THREE.Scene, maxAnisotropy: number): THRE
     metalness: 0.0,
   });
   const runner = new THREE.Mesh(runnerGeo, runnerMat);
-  runner.position.set(0, 0.004, -0.1);
+  runner.position.set(0, 0.004, -0.14);
   runner.receiveShadow = true;
   group.add(runner);
 
   // Subtle woven stitch border lines along the linen runner
-  const trimGeo = new THREE.BoxGeometry(0.016, 0.009, 2.86);
+  const trimGeo = new THREE.BoxGeometry(0.016, 0.009, 2.98);
   const trimMat = new THREE.MeshStandardMaterial({
     color: '#BFA992',
     roughness: 0.9,
   });
   const trimL = new THREE.Mesh(trimGeo, trimMat);
-  trimL.position.set(-0.54, 0.0045, -0.1);
+  trimL.position.set(-0.54, 0.0045, -0.14);
   const trimR = trimL.clone();
   trimR.position.x = 0.54;
   group.add(trimL, trimR);
 
   // Subtle floor plane below table for horizon grounding
-  const floorShadow = createContactShadow(3.9, 2.45, 0.24);
+  const floorShadow = createContactShadow(4.2, 2.6, 0.24);
   floorShadow.position.y = -1.96;
   group.add(floorShadow);
 

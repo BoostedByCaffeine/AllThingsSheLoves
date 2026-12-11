@@ -36,7 +36,7 @@ export function createLighting(scene: THREE.Scene, isSoftwareGl: boolean): Light
   keyLight.shadow.mapSize.set(2048, 2048);
   keyLight.shadow.camera.near = 1.0;
   keyLight.shadow.camera.far = 16;
-  const d = 4.25;
+  const d = 4.65;
   keyLight.shadow.camera.left = -d;
   keyLight.shadow.camera.right = d;
   keyLight.shadow.camera.top = d;
@@ -51,8 +51,8 @@ export function createLighting(scene: THREE.Scene, isSoftwareGl: boolean): Light
   scene.add(hemiLight);
 
   // Dedicated warm rim light positioned behind Champy to sculpt his ears, fur silhouette, and jelly collar
-  const champyRimLight = new THREE.PointLight(DAY_RIM_COLOR.clone(), 0.72, 2.6, 1.5);
-  champyRimLight.position.set(2.55, 0.95, -1.45);
+  const champyRimLight = new THREE.PointLight(DAY_RIM_COLOR.clone(), 0.72, 2.8, 1.5);
+  champyRimLight.position.set(2.86, 0.95, -1.46);
   scene.add(champyRimLight);
 
   // Soft back-right directional rim accent across the desk

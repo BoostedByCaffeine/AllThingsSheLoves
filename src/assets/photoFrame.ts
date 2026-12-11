@@ -148,12 +148,12 @@ export function createPhotoFrame(maxAnisotropy: number): PhotoFrameAsset {
   glassPane.renderOrder = 2;
   tiltPivot.add(glassPane);
 
-  // Hinged walnut easel kickstand at back
-  const easel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.44, 0.018), walnutMat);
-  easel.position.set(0, 0.24, -0.14);
-  easel.rotation.x = 0.46;
+  // Hinged walnut easel kickstand mounted cleanly BEHIND the solid backing (zero clipping through photo plane)
+  const easel = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.36, 0.016), walnutMat);
+  easel.position.set(0, 0.175, -0.115);
+  easel.rotation.x = 0.45;
   easel.castShadow = true;
-  group.add(easel);
+  tiltPivot.add(easel);
 
   // Hit proxy
   const hitProxy = new THREE.Mesh(

@@ -1,81 +1,81 @@
 import { ChevronDown, ChevronUp, Disc3, Moon, Pause, Play, Sun, Volume2, VolumeX } from 'lucide-react';
-import { TOTAL_MEMORIES, type LightingMode, type MemoryId, type PropId } from '../data/memories';
+import { useEffect, useState } from 'react';
+import { MEMORIES, TOTAL_MEMORIES, type LightingMode, type MemoryId, type PropId } from '../data/memories';
 import type { PlaylistTrack } from '../data/playlist';
 
 interface HudOverlayProps {
   visible: boolean;
   visitedIds: Set<MemoryId>;
-  activeProp: PropId | null;
   hoveredProp: PropId | null;
   lightingMode: LightingMode;
   finaleUnlocked: boolean;
   muted: boolean;
-  dockCollapsed: boolean;
   isPlayingMusic: boolean;
   currentTrack: PlaylistTrack;
   toastMessage: string | null;
-  onSelectProp: (propId: PropId) => void;
   onResetOverview: () => void;
   onToggleMute: () => void;
   onToggleLighting: () => void;
-  onToggleDock: () => void;
   onTogglePlayPause: () => void;
   onOpenVinylModal: () => void;
 }
 
-const DOCK_ITEMS: Array<{ id: PropId; label: string; isMemory?: boolean }> = [
-  { id: 'miata', label: 'Miata', isMemory: true },
-  { id: 'coffee', label: 'Coffee', isMemory: true },
-  { id: 'daisies', label: 'Daisies', isMemory: true },
-  { id: 'champy', label: 'Champy', isMemory: true },
-  { id: 'rubiks', label: "Rubik's", isMemory: true },
-  { id: 'cards', label: 'Cards', isMemory: true },
-  { id: 'pingpong', label: 'Ping Pong', isMemory: true },
-  { id: 'takoyaki', label: 'Takoyaki', isMemory: true },
-  { id: 'photo', label: 'Us', isMemory: true },
-  { id: 'vinyl', label: 'Music' },
-];
+const PROP_LABELS: Record<PropId, string> = {
+  miata: 'Miata',
+  coffee: 'Coffee',
+  daisies: 'Daisies',
+  champy: 'Champy',
+  rubiks: "Rubik's Cube",
+  cards: 'Card Games',
+  pingpong: 'Ping Pong',
+  takoyaki: 'Takoyaki',
+  photo: 'Us',
+  vinyl: 'Turntable',
+  cake: 'Birthday Cake',
+};
 
 export function HudOverlay({
   visible,
   visitedIds,
-  activeProp,
   hoveredProp,
   lightingMode,
   finaleUnlocked,
   muted,
-  dockCollapsed,
   isPlayingMusic,
   currentTrack,
   toastMessage,
-  onSelectProp,
   onResetOverview,
   onToggleMute,
   onToggleLighting,
-  onToggleDock,
   onTogglePlayPause,
   onOpenVinylModal,
 }: HudOverlayProps) {
+  const [listExpanded, setListExpanded] = useState(false);
+
+  // Close the read-only discovery list cleanly whenever HUD hides (e.g., entering a letter or inspect stage)
+  useEffect(() => {
+    if (!visible) {
+      setListExpanded(false);
+    }
+  }, [visible]);
+
   if (!visible) return null;
 
   const isTwilight = lightingMode === 'twilight';
   const visitedCount = visitedIds.size;
+  const discoveredMemories = MEMORIES.filter((m) => visitedIds.has(m.id));
 
   const textPrimary = isTwilight ? 'text-[#F6EFEA]' : 'text-[#2B2523]';
   const textMuted = isTwilight ? 'text-[#D0CADB]' : 'text-[#6A5D55]';
-  const dockBg = isTwilight
+  const surfaceClass = isTwilight
     ? 'bg-[#26253A]/95 border-[#3E3C5C] text-[#F6EFEA]'
     : 'bg-[#FCF9F5]/95 border-[#E5DBD0] text-[#2B2523]';
   const iconButtonClass = isTwilight
     ? 'border-[#3E3C5C] bg-[#26253A]/95 text-[#F6EFEA] hover:bg-[#33314D]'
     : 'border-[#E5DBD0] bg-[#FCF9F5]/95 text-[#2B2523] hover:bg-[#F3ECE3]';
+  const dividerClass = isTwilight ? 'bg-[#3E3C5C]' : 'bg-[#E8DFD4]';
 
-  const hoveredLabel =
-    hoveredProp === 'cake'
-      ? 'Birthday Cake'
-      : hoveredProp
-        ? DOCK_ITEMS.find((i) => i.id === hoveredProp)?.label
-        : null;
+  const hoveredLabel = hoveredProp ? PROP_LABELS[hoveredProp] : null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between px-4 pt-safe pb-safe sm:px-6">
@@ -91,7 +91,7 @@ export function HudOverlay({
           </button>
 
           <div className="pointer-events-auto flex items-center gap-2 shrink-0 sm:gap-2.5">
-            {/* Unboxed single-line memory progress counter (0 / 7, excluding Music) */}
+            {/* Unboxed single-line memory progress counter */}
             <span
               className={`text-xs font-medium tabular-nums tracking-wide whitespace-nowrap shrink-0 transition-colors duration-300 ${textMuted}`}
               aria-label={`${visitedCount} of ${TOTAL_MEMORIES} memories opened`}
@@ -140,7 +140,7 @@ export function HudOverlay({
 
           {isPlayingMusic && (
             <div
-              className={`pointer-events-auto flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs shrink-0 transition-colors ${dockBg}`}
+              className={`pointer-events-auto flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs shrink-0 transition-colors ${surfaceClass}`}
             >
               <button
                 type="button"
@@ -171,87 +171,74 @@ export function HudOverlay({
         <div className="pointer-events-none flex justify-center px-2">
           <div
             role="status"
-            className={`rounded-lg border px-4 py-2 text-xs font-medium shadow-sm sm:text-sm ${dockBg}`}
+            className={`rounded-lg border px-4 py-2 text-xs font-medium shadow-sm sm:text-sm ${surfaceClass}`}
           >
             {toastMessage}
           </div>
         </div>
       )}
 
-      {/* 8-Item Bottom Switcher with Right-Edge Mask Fade + Integrated Collapse Chevron */}
-      <footer className="flex justify-center">
-        {dockCollapsed ? (
-          <button
-            type="button"
-            onClick={onToggleDock}
-            aria-expanded="false"
-            aria-label="Show navigation bar"
-            className={`pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium shadow-sm transition-colors cursor-pointer ${dockBg}`}
+      {/* Compact Bottom Discovery Progress Tracker (Read-Only List of Interacted Items, Zero Shortcuts) */}
+      <footer className="flex flex-col items-center">
+        {listExpanded && (
+          <section
+            aria-label="Discovered keepsakes"
+            className={`pointer-events-auto mb-2 w-full max-w-[340px] rounded-xl border px-4 py-3.5 shadow-md transition-colors ${surfaceClass}`}
           >
-            <ChevronUp className="h-3.5 w-3.5" />
-            <span>Explore</span>
-          </button>
-        ) : (
-          <nav
-            aria-label="Tabletop keepsakes"
-            className={`pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center rounded-xl border p-1 shadow-sm ${dockBg}`}
-          >
-            <div className="no-scrollbar dock-scroll-mask flex items-center gap-0.5 overflow-x-auto pr-5 sm:gap-1 sm:pr-4">
-              {DOCK_ITEMS.map((item) => {
-                const isActive = activeProp === item.id;
-                const isVisited = item.isMemory ? visitedIds.has(item.id as MemoryId) : false;
+            <div className="flex items-center justify-between gap-2">
+              <span className={`text-[11.5px] font-medium ${textMuted}`}>Discovered keepsakes</span>
+              <span className={`text-[11.5px] font-medium tabular-nums ${textMuted}`}>
+                {visitedCount} / {TOTAL_MEMORIES}
+              </span>
+            </div>
 
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelectProp(item.id)}
-                    className={`relative flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:text-xs ${
-                      isActive
-                        ? isTwilight
-                          ? 'bg-[#F6EFEA] text-[#222133]'
-                          : 'bg-[#2B2523] text-[#FCF9F5]'
-                        : isTwilight
-                          ? 'text-[#DED8EA] hover:bg-[#34324E] hover:text-[#F6EFEA]'
-                          : 'text-[#5C5049] hover:bg-[#EFE7DC] hover:text-[#2B2523]'
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                    {isVisited && !isActive && (
-                      <span
-                        className={`text-[9.5px] ${isTwilight ? 'text-[#F0C189]' : 'text-[#A85F4B]'}`}
-                        aria-hidden="true"
-                      >
-                        ✓
+            <div className={`my-2.5 h-px w-full ${dividerClass}`} aria-hidden="true" />
+
+            {discoveredMemories.length === 0 ? (
+              <p className={`text-xs leading-relaxed ${textMuted}`}>
+                Tap keepsakes on the table to discover each memory.
+              </p>
+            ) : (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed">
+                {discoveredMemories.map((memory, idx) => (
+                  <span key={memory.id} className="inline-flex items-center gap-2">
+                    <span className="font-medium">{memory.navLabel}</span>
+                    {idx < discoveredMemories.length - 1 && (
+                      <span aria-hidden="true" className="opacity-35">
+                        ·
                       </span>
                     )}
-                  </button>
-                );
-              })}
-            </div>
+                  </span>
+                ))}
+              </p>
+            )}
 
-            {/* Integrated minimal collapse chevron on right edge */}
-            <div
-              className={`ml-0.5 flex items-center border-l pl-1 shrink-0 ${
-                isTwilight ? 'border-[#3E3C5C]' : 'border-[#E5DBD0]'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={onToggleDock}
-                aria-expanded="true"
-                aria-label="Hide navigation bar"
-                className={`inline-flex h-[38px] w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
-                  isTwilight
-                    ? 'text-[#CFC8DC] hover:bg-[#34324E] hover:text-[#F6EFEA]'
-                    : 'text-[#6A5D55] hover:bg-[#EFE7DC] hover:text-[#2B2523]'
-                }`}
-              >
-                <ChevronDown className="h-4 w-4" />
-              </button>
-            </div>
-          </nav>
+            {finaleUnlocked && (
+              <p className={`mt-2.5 text-[11px] ${textMuted}`}>
+                All {TOTAL_MEMORIES} memories discovered · Tap the cake to make a wish
+              </p>
+            )}
+          </section>
         )}
+
+        <button
+          type="button"
+          onClick={() => setListExpanded((prev) => !prev)}
+          aria-expanded={listExpanded}
+          aria-label={listExpanded ? 'Hide interacted items list' : 'Show interacted items list'}
+          className={`pointer-events-auto inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-medium shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${surfaceClass} ${
+            isTwilight ? 'hover:bg-[#33314D]' : 'hover:bg-[#F3ECE3]'
+          }`}
+        >
+          <span className="tabular-nums">
+            {visitedCount} out of {TOTAL_MEMORIES} items interacted
+          </span>
+          {listExpanded ? (
+            <ChevronDown className="h-3.5 w-3.5 opacity-75" />
+          ) : (
+            <ChevronUp className="h-3.5 w-3.5 opacity-75" />
+          )}
+        </button>
       </footer>
     </div>
   );

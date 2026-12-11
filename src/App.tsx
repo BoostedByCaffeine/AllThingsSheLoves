@@ -54,7 +54,6 @@ export default function App() {
 
   const [introDismissed, setIntroDismissed] = useState(false);
   const [visitedIds, setVisitedIds] = useState<Set<MemoryId>>(loadInitialVisited);
-  const [activeProp, setActiveProp] = useState<PropId | null>(null);
   const [hoveredProp, setHoveredProp] = useState<PropId | null>(null);
 
   // Center-stage Bouquet Modal, 3D Inspect Mode & Envelope-to-Letter states
@@ -69,7 +68,6 @@ export default function App() {
   const [takoyakiLeft, setTakoyakiLeft] = useState(4);
 
   const [musicModalOpen, setMusicModalOpen] = useState(false);
-  const [dockCollapsed, setDockCollapsed] = useState(false);
   const [muted, setMuted] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -350,7 +348,6 @@ export default function App() {
         setEnvelopeMemoryId(null);
         setOpenMemoryId(null);
         setMusicModalOpen(false);
-        setActiveProp('cake');
         setCakeFocused(true);
         engineRef.current?.focusOnProp('cake');
         if (stateRef.current.finaleStage === 'extinguished' || stateRef.current.finaleStage === 'letter') {
@@ -363,7 +360,6 @@ export default function App() {
       }
 
       setCakeFocused(false);
-      setActiveProp(propId);
       setEnvelopeMemoryId(null);
 
       if (propId === 'vinyl') {
@@ -548,7 +544,6 @@ export default function App() {
 
   const handleCloseBouquet = useCallback(() => {
     setBouquetOpen(false);
-    setActiveProp(null);
     triggerFinaleUnlockIfReady(stateRef.current.visitedCount);
   }, [triggerFinaleUnlockIfReady]);
 
@@ -566,7 +561,6 @@ export default function App() {
     window.clearTimeout(inspectRevealTimerRef.current);
     setInspectProp(null);
     setEnvelopeMemoryId(null);
-    setActiveProp(null);
     engineRef.current?.exitInspectMode();
     triggerFinaleUnlockIfReady(stateRef.current.visitedCount);
   }, [triggerFinaleUnlockIfReady]);
@@ -591,7 +585,6 @@ export default function App() {
     setOpenMemoryId(null);
     setEnvelopeMemoryId(null);
     setInspectProp(null);
-    setActiveProp(null);
     // Keep main desk camera calm if returning from Daisies bouquet flow; return smoothly to overview otherwise
     if (!wasDaisies || wasInspecting) {
       engineRef.current?.focusOverview();
@@ -604,7 +597,6 @@ export default function App() {
       setBouquetOpen(false);
       setInspectProp(null);
       setEnvelopeMemoryId(null);
-      setActiveProp(nextId);
       setOpenMemoryId(nextId);
       if (nextId !== 'daisies') {
         engineRef.current?.focusOnProp(nextId);
@@ -618,7 +610,6 @@ export default function App() {
 
   const handleCloseMusicModal = useCallback(() => {
     setMusicModalOpen(false);
-    setActiveProp(null);
     engineRef.current?.focusOverview();
   }, []);
 
@@ -631,7 +622,6 @@ export default function App() {
     setOpenMemoryId(null);
     setMusicModalOpen(false);
     setCakeFocused(false);
-    setActiveProp(null);
     if (finaleStage === 'wishing') {
       setFinaleStage('ready');
     }
@@ -672,7 +662,6 @@ export default function App() {
     musicRef.current?.ensurePlayingIfActive();
     engineRef.current?.setCakeBreath(0);
     setCakeFocused(false);
-    setActiveProp(null);
     setFinaleStage('ready');
     engineRef.current?.focusOverview();
   }, []);
@@ -685,7 +674,6 @@ export default function App() {
     setLightingMode('twilight');
     engineRef.current?.setLightingMode('twilight');
     engineRef.current?.focusOnProp('cake');
-    setActiveProp('cake');
     setCakeFocused(true);
     setFinaleStage('ready');
     setBlowState({ intensity: 0, progress: 0, micStatus: 'idle' });
@@ -695,7 +683,6 @@ export default function App() {
   const handleCloseLetter = useCallback(() => {
     setFinaleStage('extinguished');
     setCakeFocused(false);
-    setActiveProp(null);
     engineRef.current?.focusOverview();
   }, []);
 
@@ -712,27 +699,23 @@ export default function App() {
         aria-label="Interactive 3D birthday tabletop diorama"
       />
 
-      {/* Sleek Frosted-Glass Intro Curtain (Audio & DeviceMotion Gesture Unlock) */}
+      {/* Sleek Frosted-Glass Intro Curtain with Dec 15 Countdown Lock & Audio/Motion Unlock */}
       <IntroOverlay onEnter={handleEnterFromIntro} />
 
-      {/* Minimal Semantic HUD & 10-Tab Bottom Switcher (hidden during Intro, Bouquet Stage, or 3D Inspect Mode) */}
+      {/* Minimal Semantic HUD & Read-Only Discovery Tracker (hidden during Intro, Bouquet Stage, or 3D Inspect Mode) */}
       <HudOverlay
         visible={introDismissed && !inspectProp && !bouquetOpen}
         visitedIds={visitedIds}
-        activeProp={activeProp}
         hoveredProp={hoveredProp}
         lightingMode={lightingMode}
         finaleUnlocked={finaleUnlocked}
         muted={muted}
-        dockCollapsed={dockCollapsed}
         isPlayingMusic={musicState.isPlaying}
         currentTrack={currentTrack}
         toastMessage={toastMessage}
-        onSelectProp={handleSelectProp}
         onResetOverview={handleResetOverview}
         onToggleMute={handleToggleMute}
         onToggleLighting={handleToggleLighting}
-        onToggleDock={() => setDockCollapsed((c) => !c)}
         onTogglePlayPause={() => musicRef.current?.togglePlay()}
         onOpenVinylModal={() => handleSelectProp('vinyl')}
       />

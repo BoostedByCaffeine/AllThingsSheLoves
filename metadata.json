@@ -1,0 +1,10 @@
+{
+  "name": "Remix Remix All Things She Loves",
+  "description": "An interactive 3D tabletop diorama gift featuring five clickable keepsakes, a spinning vinyl turntable, and a 22nd birthday candle finale.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

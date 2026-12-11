@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+:root {
+  --scene-day: #F5ECE4;
+  --scene-twilight: #222133;
+  --surface-paper: #FAF4E8;
+  --surface-paper-muted: #F3ECE3;
+  --ink-primary: #2B2523;
+  --ink-secondary: #6A5D55;
+  --ink-twilight: #F6EFEA;
+  --accent-warm: #C86D5C;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  font-family: var(--font-sans);
+}
+
+.ios-no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ios-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* Hide native scrollbar cleanly across iOS Safari, Chrome, and Firefox */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle right-edge fade before bottom switcher collapse chevron */
+.dock-scroll-mask {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+}
+
+/* Safe-area padding utilities for iPhone notch & home indicator */
+.pt-safe {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-sans-ui {
+  font-family: var(--font-sans);
+}
+
+/* Warm cream stationery base */
+.paper-surface {
+  background-color: var(--surface-paper);
+  background-image:
+    radial-gradient(rgba(120, 96, 78, 0.04) 1px, transparent 0),
+    linear-gradient(180deg, rgba(255, 252, 245, 0.65) 0%, rgba(244, 234, 218, 0.35) 100%);
+  background-size: 18px 18px, 100% 100%;
+}
+
+/* Authentic scratch-paper stationery card with soft paper deckle feel */
+.scratch-paper {
+  background-color: #FAF4E8;
+  box-shadow:
+    0 24px 54px -14px rgba(24, 18, 14, 0.42),
+    0 6px 18px -6px rgba(24, 18, 14, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 0 0 1px rgba(176, 154, 130, 0.28);
+}
+
+/* Delicate horizontal notebook/scratch-paper ruling lines aligned to 28px line-height */
+.scratch-paper-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    rgba(120, 105, 92, 0.14) 27px,
+    rgba(120, 105, 92, 0.14) 28px
+  );
+  background-attachment: local;
+  background-position: 0 10px;
+}
+
+/* In-Place 3D Polaroid Flip (isolated to the Polaroid frame so letter scrolling stays 100% flat) */
+.polaroid-flip-scene {
+  perspective: 1100px;
+  -webkit-perspective: 1100px;
+}
+
+.polaroid-flip-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.polaroid-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.polaroid-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.polaroid-flip-front {
+  transform: rotateY(0deg) translateZ(1px);
+}
+
+.polaroid-flip-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+/* Envelope-to-letter 3D flap unfold animation */
+.envelope-stage {
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+.envelope-flap {
+  transform-origin: top center;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.envelope-flap.is-open {
+  transform: rotateX(176deg);
+}
+
+.envelope-letter-slip {
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+}
+
+/* Gentle typographic breathing prompt on the intro screen */
+@keyframes soft-breathe {
+  0%, 100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-soft-breathe {
+  animation: soft-breathe 2.6s ease-in-out infinite;
+}
+
+/* Slow vinyl spin for the Now Playing mini-disc */
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 5.5s linear infinite;
+}
+
+.animate-vinyl-paused {
+  animation: vinyl-spin 5.5s linear infinite;
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid-flip-inner,
+  .envelope-flap,
+  .envelope-letter-slip {
+    transition-duration: 0.15s;
+  }
+  .animate-vinyl-spin,
+  .animate-soft-breathe {
+    animation: none;
+  }
+}
+
+/* Clean custom range input for volume */
+input[type='range'].editorial-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: #DFD5C9;
+  outline: none;
+}
+
+input[type='range'].editorial-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #2B2523;
+  cursor: pointer;
+  border: 2px solid #FCF9F5;
+  box-shadow: 0 1px 4px rgba(43, 37, 35, 0.25);
+}
+
+input[type='range'].editorial-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #2B2523;
+  cursor: pointer;
+  border: 2px solid #FCF9F5;
+  box-shadow: 0 1px 4px rgba(43, 37, 35, 0.25);
+}

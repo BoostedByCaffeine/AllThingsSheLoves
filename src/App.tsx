@@ -174,6 +174,7 @@ export default function App() {
         setFinaleStage('extinguished');
         engineRef.current?.extinguishCake();
         sfx.playCelebration();
+        musicRef.current?.ensurePlayingIfActive();
         window.clearTimeout(letterTimerRef.current);
         // Wait 1.8s so she sees candle smoke, descending fairy-lit bunting, and first settling confetti
         letterTimerRef.current = window.setTimeout(() => {
@@ -653,12 +654,13 @@ export default function App() {
 
   // Must invoke MicBlowDetector.start() synchronously from the button click for iOS Safari
   const handleStartWish = useCallback(() => {
-    musicRef.current?.pause();
     setLightingMode('twilight');
     engineRef.current?.setLightingMode('twilight');
     setFinaleStage('wishing');
     setBlowState({ intensity: 0, progress: 0, micStatus: 'calibrating' });
-    void blowDetectorRef.current?.start();
+    void blowDetectorRef.current?.start().then(() => {
+      musicRef.current?.ensurePlayingIfActive();
+    });
   }, []);
 
   const handleHoldBlowChange = useCallback((holding: boolean) => {
@@ -667,6 +669,7 @@ export default function App() {
 
   const handleCancelWish = useCallback(() => {
     blowDetectorRef.current?.stop();
+    musicRef.current?.ensurePlayingIfActive();
     engineRef.current?.setCakeBreath(0);
     setCakeFocused(false);
     setActiveProp(null);
@@ -677,6 +680,7 @@ export default function App() {
   const handleRelightCandle = useCallback(() => {
     window.clearTimeout(letterTimerRef.current);
     blowDetectorRef.current?.stop();
+    musicRef.current?.ensurePlayingIfActive();
     engineRef.current?.relightCake();
     setLightingMode('twilight');
     engineRef.current?.setLightingMode('twilight');

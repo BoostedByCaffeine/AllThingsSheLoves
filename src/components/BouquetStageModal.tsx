@@ -183,13 +183,15 @@ function createCurvedFanSheet(
 ): THREE.BufferGeometry {
   const segX = 12;
   const segY = 8;
-  const geo = new THREE.PlaneGeometry(1, height, segX, segY);
+  const safeHeight = Math.max(height, 1e-4);
+  const geo = new THREE.PlaneGeometry(1, safeHeight, segX, segY);
   const pos = geo.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
     const nx = pos.getX(i); // -0.5..+0.5
-    const ny = pos.getY(i); // -height/2..+height/2
-    const v = (ny + height / 2) / height; // 0 at bottom, 1 at top
+    const ny = pos.getY(i); // -safeHeight/2..+safeHeight/2
+    // Clamp strictly to [0, 1] so Float32 rounding never yields a tiny negative base for Math.pow
+    const v = THREE.MathUtils.clamp((ny + safeHeight / 2) / safeHeight, 0, 1);
 
     // Gently flare width from narrow stem base to broad florist fan top
     const flare = THREE.MathUtils.lerp(widthBot, widthTop, Math.pow(v, 0.78));
@@ -200,7 +202,10 @@ function createCurvedFanSheet(
 
     pos.setXYZ(i, nx * flare, ny + archY, cupZ);
   }
+  pos.needsUpdate = true;
   geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
   return geo;
 }
 

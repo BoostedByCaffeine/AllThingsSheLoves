@@ -9,12 +9,12 @@ export interface BirthdayBannerAsset {
 }
 
 /**
- * Draws a crisp warm-cream triangular pennant flag onto a transparent 256x320 canvas
- * with a warm tan border and bold high-contrast dark espresso serif lettering (#1F1917).
+ * Draws a crisp warm-ivory triangular pennant flag onto a transparent 384x480 canvas
+ * with a warm tan border and thick, high-contrast dark espresso serif lettering (#140E0C).
  */
 function createPennantTexture(label: string, isStar: boolean, maxAnisotropy: number): THREE.CanvasTexture {
-  const w = 256;
-  const h = 320;
+  const w = 384;
+  const h = 480;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -22,65 +22,61 @@ function createPennantTexture(label: string, isStar: boolean, maxAnisotropy: num
 
   ctx.clearRect(0, 0, w, h);
 
-  // Outer triangular pennant silhouette with slight inset so anti-aliased edges stay crisp
+  // Outer triangular pennant silhouette with crisp anti-aliased inset
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(10, 6);
-  ctx.lineTo(w - 10, 6);
-  ctx.lineTo(w / 2, h - 10);
+  ctx.moveTo(14, 10);
+  ctx.lineTo(w - 14, 10);
+  ctx.lineTo(w / 2, h - 14);
   ctx.closePath();
 
-  // Warm cream linen fill (#FAF4E8)
-  ctx.fillStyle = '#FAF4E8';
+  // Luminous warm ivory linen fill (#FFF9EE) so flags pop clearly against Twilight sky
+  ctx.fillStyle = '#FFF9EE';
   ctx.fill();
 
-  // Subtle vertical & horizontal linen weave texture clipped inside the triangle
+  // Subtle linen weave & soft top twine hem clipped inside triangle
   ctx.save();
   ctx.clip();
-  for (let y = 0; y < h; y += 6) {
-    ctx.fillStyle = y % 12 === 0 ? 'rgba(138, 114, 92, 0.045)' : 'rgba(255, 252, 245, 0.16)';
-    ctx.fillRect(0, y, w, 2);
+  for (let y = 0; y < h; y += 8) {
+    ctx.fillStyle = y % 16 === 0 ? 'rgba(138, 114, 92, 0.04)' : 'rgba(255, 253, 248, 0.18)';
+    ctx.fillRect(0, y, w, 3);
   }
-  for (let x = 0; x < w; x += 6) {
-    ctx.fillStyle = 'rgba(138, 114, 92, 0.03)';
-    ctx.fillRect(x, 0, 2, h);
-  }
-  // Soft top hem shadow along the twine fold
-  const hemGrad = ctx.createLinearGradient(0, 6, 0, 32);
+  const hemGrad = ctx.createLinearGradient(0, 10, 0, 44);
   hemGrad.addColorStop(0, 'rgba(155, 130, 102, 0.22)');
   hemGrad.addColorStop(1, 'rgba(155, 130, 102, 0)');
   ctx.fillStyle = hemGrad;
-  ctx.fillRect(0, 6, w, 26);
+  ctx.fillRect(0, 10, w, 34);
   ctx.restore();
 
-  // Crisp warm tan border (#D4C3AE)
-  ctx.strokeStyle = '#D4C3AE';
-  ctx.lineWidth = 7;
+  // Crisp warm tan border (#D2BEA3)
+  ctx.strokeStyle = '#D2BEA3';
+  ctx.lineWidth = 10;
   ctx.lineJoin = 'round';
   ctx.stroke();
 
   // Delicate inner stitch accent
   ctx.beginPath();
-  ctx.moveTo(22, 16);
-  ctx.lineTo(w - 22, 16);
-  ctx.lineTo(w / 2, h - 28);
+  ctx.moveTo(32, 24);
+  ctx.lineTo(w - 32, 24);
+  ctx.lineTo(w / 2, h - 40);
   ctx.closePath();
-  ctx.strokeStyle = isStar ? 'rgba(202, 156, 78, 0.45)' : 'rgba(176, 152, 126, 0.34)';
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([7, 6]);
+  ctx.strokeStyle = isStar ? 'rgba(198, 146, 56, 0.55)' : 'rgba(166, 142, 116, 0.36)';
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([10, 8]);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.restore();
 
   if (isStar) {
-    // Crisp gold 5-point accent star centered in upper-middle triangle
+    // Bold warm gold 5-point accent star centered in upper-middle triangle
     const cx = w / 2;
-    const cy = 114;
-    const outerR = 50;
-    const innerR = 21;
-    ctx.fillStyle = '#D5A248';
-    ctx.strokeStyle = '#B88430';
-    ctx.lineWidth = 3;
+    const cy = 176;
+    const outerR = 76;
+    const innerR = 32;
+    ctx.fillStyle = '#D89C34';
+    ctx.strokeStyle = '#8F6018';
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const a = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -94,12 +90,16 @@ function createPennantTexture(label: string, isStar: boolean, maxAnisotropy: num
     ctx.fill();
     ctx.stroke();
   } else {
-    // Bold high-contrast dark espresso serif letter (#1F1917) unmistakably readable in Twilight
-    ctx.fillStyle = '#1F1917';
-    ctx.font = '700 132px "Cormorant Garamond", Georgia, "Times New Roman", serif';
+    // Thick, unmistakable high-contrast dark espresso serif letter (#140E0C) using pre-installed Georgia
+    ctx.font = '700 218px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, w / 2, 118);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#140E0C';
+    ctx.fillStyle = '#140E0C';
+    ctx.strokeText(label, w / 2, 182);
+    ctx.fillText(label, w / 2, 182);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -114,11 +114,11 @@ function createBulbGlowTexture(): THREE.CanvasTexture {
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
-  grad.addColorStop(0, 'rgba(255, 240, 198, 1)');
-  grad.addColorStop(0.32, 'rgba(255, 214, 134, 0.58)');
-  grad.addColorStop(0.7, 'rgba(255, 192, 102, 0.14)');
-  grad.addColorStop(1, 'rgba(255, 192, 102, 0)');
+  const grad = ctx.createRadialGradient(64, 64, 3, 64, 64, 58);
+  grad.addColorStop(0, 'rgba(255, 242, 200, 0.95)');
+  grad.addColorStop(0.28, 'rgba(255, 210, 126, 0.45)');
+  grad.addColorStop(0.65, 'rgba(255, 188, 96, 0.1)');
+  grad.addColorStop(1, 'rgba(255, 188, 96, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(canvas);
@@ -140,17 +140,19 @@ interface FairyBulbEntry {
 
 export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolean): BirthdayBannerAsset {
   const group = new THREE.Group();
-  // Positioned gracefully behind the rear desk edge
-  group.position.set(0, 2.95, -1.96);
+  // Positioned clearly behind and above the rear desk edge for strong mobile & desktop readability
+  group.position.set(0, 2.95, -1.78);
   group.visible = false;
 
   const swayRoot = new THREE.Group();
   group.add(swayRoot);
 
   const twineMat = new THREE.MeshStandardMaterial({
-    color: '#B6936B',
-    roughness: 0.92,
+    color: '#C29D72',
+    roughness: 0.9,
     metalness: 0.0,
+    emissive: '#6E5236',
+    emissiveIntensity: 0.25,
   });
   const bulbGlowTex = createBulbGlowTexture();
 
@@ -160,7 +162,7 @@ export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolea
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [twineMat];
 
-  // Helper to construct one draped catenary twine row with PlaneGeometry alpha-masked flags + warm fairy bulbs
+  // Helper to construct one draped catenary twine row with luminous PlaneGeometry flags + warm fairy bulbs
   const buildGarlandRow = (opts: {
     spanX: number;
     endY: number;
@@ -169,7 +171,7 @@ export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolea
     items: Array<{ char: string; isStar?: boolean; t: number }>;
     pennantW: number;
     pennantH: number;
-    bulbCount: number;
+    bulbTs: number[];
     phaseOffset: number;
   }) => {
     const curvePts: THREE.Vector3[] = [];
@@ -182,7 +184,7 @@ export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolea
       curvePts.push(new THREE.Vector3(x, y, opts.zOffset));
     }
     const curve = new THREE.CatmullRomCurve3(curvePts);
-    const twineGeo = new THREE.TubeGeometry(curve, 44, 0.0115, 8, false);
+    const twineGeo = new THREE.TubeGeometry(curve, 44, 0.012, 8, false);
     geometries.push(twineGeo);
     const twineMesh = new THREE.Mesh(twineGeo, twineMat);
     twineMesh.castShadow = !isSoftwareGl;
@@ -205,49 +207,50 @@ export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolea
 
       const tex = createPennantTexture(item.char, Boolean(item.isStar), maxAnisotropy);
       textures.push(tex);
+      // emissiveMap brightens the cream linen (#FFF9EE) in Twilight while keeping dark espresso letters (#140E0C) pitch-dark
       const flagMat = new THREE.MeshStandardMaterial({
         map: tex,
         transparent: true,
         alphaTest: 0.4,
         side: THREE.DoubleSide,
-        roughness: 0.84,
+        roughness: 0.85,
         metalness: 0.0,
-        emissive: new THREE.Color('#FFF0D4'),
+        emissive: new THREE.Color('#FFF4DE'),
         emissiveMap: tex,
-        emissiveIntensity: 0.22,
+        emissiveIntensity: 0.68,
       });
       materials.push(flagMat);
 
       const flagMesh = new THREE.Mesh(flagGeo, flagMat);
-      flagMesh.position.z = 0.008;
+      flagMesh.position.z = 0.01;
       pivot.add(flagMesh);
 
       swayRoot.add(pivot);
       pennants.push({ pivot, phase: opts.phaseOffset + idx * 0.45 });
     }
 
-    // String warm amber fairy light bulbs along the twine
-    const bulbGeo = new THREE.SphereGeometry(0.022, 10, 8);
+    // String delicate warm amber fairy light bulbs slightly ABOVE the twine between flags so they never wash out letters
+    const bulbGeo = new THREE.SphereGeometry(0.017, 10, 8);
     geometries.push(bulbGeo);
-    for (let b = 0; b < opts.bulbCount; b++) {
-      const u = (b + 0.5) / opts.bulbCount;
+    for (let b = 0; b < opts.bulbTs.length; b++) {
+      const u = opts.bulbTs[b];
       const pt = curve.getPointAt(u);
 
       const bulbMat = new THREE.MeshStandardMaterial({
         color: '#FFF4D4',
-        emissive: '#FFE2A8',
+        emissive: '#FFE0A0',
         emissiveIntensity: 0,
         roughness: 0.2,
       });
       materials.push(bulbMat);
 
       const bulbMesh = new THREE.Mesh(bulbGeo, bulbMat);
-      bulbMesh.position.set(pt.x, pt.y - 0.018, pt.z + 0.022);
+      bulbMesh.position.set(pt.x, pt.y + 0.026, pt.z + 0.014);
       swayRoot.add(bulbMesh);
 
       const spriteMat = new THREE.SpriteMaterial({
         map: bulbGlowTex,
-        color: '#FFE2A8',
+        color: '#FFE0A0',
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -257,7 +260,7 @@ export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolea
 
       const sprite = new THREE.Sprite(spriteMat);
       sprite.position.copy(bulbMesh.position);
-      const baseScale = 0.2 + (b % 3) * 0.03;
+      const baseScale = 0.115 + (b % 3) * 0.018;
       sprite.scale.set(baseScale, baseScale, 1);
       swayRoot.add(sprite);
 
@@ -270,30 +273,36 @@ export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolea
     }
   };
 
-  // Row 1: "HAPPY BIRTHDAY" (~20% larger pennants, crisp spacing & effortless legibility)
+  // Row 1: "HAPPY BIRTHDAY" — bold, clearly spaced cream pennants
   const row1Chars = ['H', 'A', 'P', 'P', 'Y', ' ', 'B', 'I', 'R', 'T', 'H', 'D', 'A', 'Y'];
   const row1Items: Array<{ char: string; t: number }> = [];
   const totalSlots1 = row1Chars.length;
   for (let i = 0; i < totalSlots1; i++) {
     const ch = row1Chars[i];
     if (ch === ' ') continue;
-    const t = THREE.MathUtils.lerp(0.095, 0.905, i / (totalSlots1 - 1));
+    const t = THREE.MathUtils.lerp(0.075, 0.925, i / (totalSlots1 - 1));
     row1Items.push({ char: ch, t });
+  }
+  // Place fairy bulbs gently between flag slots along the top twine
+  const row1BulbTs: number[] = [];
+  for (let i = 0; i <= totalSlots1; i++) {
+    const u = THREE.MathUtils.lerp(0.035, 0.965, i / totalSlots1);
+    row1BulbTs.push(u);
   }
 
   buildGarlandRow({
-    spanX: 2.66,
-    endY: 2.34,
-    sag: 0.36,
+    spanX: 2.86,
+    endY: 2.38,
+    sag: 0.34,
     zOffset: 0.0,
     items: row1Items,
-    pennantW: 0.31,
-    pennantH: 0.4,
-    bulbCount: 15,
+    pennantW: 0.365,
+    pennantH: 0.455,
+    bulbTs: row1BulbTs,
     phaseOffset: 0.0,
   });
 
-  // Row 2: Centered "BEB" flanked by two gold-accented star end pennants (~20% larger)
+  // Row 2: Centered "BEB" flanked by two crisp gold-star pennants
   const row2Defs: Array<{ char: string; isStar?: boolean }> = [
     { char: '★', isStar: true },
     { char: 'B' },
@@ -303,26 +312,27 @@ export function createBirthdayBanner(maxAnisotropy: number, isSoftwareGl: boolea
   ];
   const row2Items = row2Defs.map((def, i) => ({
     ...def,
-    t: THREE.MathUtils.lerp(0.22, 0.78, i / (row2Defs.length - 1)),
+    t: THREE.MathUtils.lerp(0.18, 0.82, i / (row2Defs.length - 1)),
   }));
+  const row2BulbTs = [0.06, 0.12, 0.26, 0.42, 0.58, 0.74, 0.88, 0.94];
 
   buildGarlandRow({
-    spanX: 1.82,
+    spanX: 1.98,
     endY: 1.62,
-    sag: 0.24,
-    zOffset: 0.09,
+    sag: 0.22,
+    zOffset: 0.12,
     items: row2Items,
-    pennantW: 0.345,
-    pennantH: 0.435,
-    bulbCount: 11,
+    pennantW: 0.42,
+    pennantH: 0.52,
+    bulbTs: row2BulbTs,
     phaseOffset: 1.8,
   });
 
   // Two soft low-intensity warm PointLight fills (#FFD89B) adding cozy evening ambiance over the desk
   const fairyFillLeft = new THREE.PointLight('#FFD89B', 0, 5.4, 1.6);
-  fairyFillLeft.position.set(-1.18, 1.62, -1.12);
+  fairyFillLeft.position.set(-1.18, 1.62, -1.02);
   const fairyFillRight = new THREE.PointLight('#FFD89B', 0, 5.4, 1.6);
-  fairyFillRight.position.set(1.18, 1.62, -1.12);
+  fairyFillRight.position.set(1.18, 1.62, -1.02);
   group.add(fairyFillLeft, fairyFillRight);
 
   // Animation state

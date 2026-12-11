@@ -14,11 +14,13 @@ export class MusicPlayerController {
   private audio: HTMLAudioElement;
   private state: MusicPlayerState;
   private listeners = new Set<Listener>();
-  private missingTracks = new Set<string>();
+  private playRequestId = 0;
+  private userPaused = true;
+  private resumeTimer = 0;
 
   constructor() {
     this.audio = new Audio();
-    this.audio.preload = 'none';
+    this.audio.preload = 'metadata';
     this.state = {
       currentTrackId: PLAYLIST[0].id,
       isPlaying: false,
@@ -32,14 +34,47 @@ export class MusicPlayerController {
       this.next();
     });
 
+    this.audio.addEventListener('pause', () => {
+      // Recover seamlessly if a browser or mobile OS audio-session switch (e.g. mic open/close)
+      // briefly pauses the active track while the user did not request pause.
+      if (this.state.isPlaying && !this.userPaused && !this.audio.ended) {
+        this.scheduleResume();
+      }
+    });
+
     this.audio.addEventListener('error', () => {
-      // Missing .mp3 safeguard: keep vinyl spinning in silent preview mode with zero console crashes
-      this.missingTracks.add(this.state.currentTrackId);
+      if (!this.audio.getAttribute('data-track-id')) return;
       if (this.state.isPlaying) {
         this.state = { ...this.state, isPreviewMode: true };
         this.emit();
       }
     });
+  }
+
+  private scheduleResume() {
+    window.clearTimeout(this.resumeTimer);
+    this.resumeTimer = window.setTimeout(() => {
+      if (!this.state.isPlaying || this.userPaused || !this.audio.paused || this.audio.ended) return;
+      this.audio.volume = this.state.muted ? 0 : this.state.volume;
+      this.audio.play().catch(() => {
+        this.resumeTimer = window.setTimeout(() => {
+          if (!this.state.isPlaying || this.userPaused || !this.audio.paused || this.audio.ended) return;
+          this.audio.play().catch(() => {});
+        }, 320);
+      });
+    }, 140);
+  }
+
+  ensurePlayingIfActive() {
+    if (!this.state.isPlaying || this.userPaused || this.audio.ended) return;
+    if (this.audio.paused) {
+      this.audio.volume = this.state.muted ? 0 : this.state.volume;
+      this.audio.play().catch(() => {
+        this.scheduleResume();
+      });
+    }
+    // Follow-up check after OS audio routing settles (e.g., releasing getUserMedia stream)
+    this.scheduleResume();
   }
 
   getState(): MusicPlayerState {
@@ -68,41 +103,32 @@ export class MusicPlayerController {
     const track = PLAYLIST.find((t) => t.id === id);
     if (!track) return;
 
+    const requestId = ++this.playRequestId;
+    this.userPaused = false;
+    window.clearTimeout(this.resumeTimer);
+
     this.state = {
       ...this.state,
       currentTrackId: track.id,
       isPlaying: true,
-      isPreviewMode: this.missingTracks.has(track.id),
+      isPreviewMode: false,
     };
     this.emit();
 
-    if (this.missingTracks.has(track.id)) {
-      this.audio.pause();
-      return;
-    }
-
     try {
-      // Probe gently via HEAD before binding src to avoid noisy console media errors when .mp3 is absent
-      const res = await fetch(track.src, { method: 'HEAD' });
-      const contentType = res.headers.get('content-type') ?? '';
-      if (!res.ok || contentType.includes('text/html')) {
-        this.missingTracks.add(track.id);
-        this.audio.pause();
-        this.state = { ...this.state, isPreviewMode: true };
-        this.emit();
-        return;
-      }
-
       if (this.audio.getAttribute('data-track-id') !== track.id) {
         this.audio.src = track.src;
         this.audio.setAttribute('data-track-id', track.id);
+        this.audio.load();
       }
       this.audio.volume = this.state.muted ? 0 : this.state.volume;
       await this.audio.play();
+      if (requestId !== this.playRequestId) return;
       this.state = { ...this.state, isPreviewMode: false };
       this.emit();
-    } catch {
-      this.missingTracks.add(track.id);
+    } catch (err) {
+      if (requestId !== this.playRequestId) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       this.state = { ...this.state, isPreviewMode: true };
       this.emit();
     }
@@ -117,6 +143,8 @@ export class MusicPlayerController {
   }
 
   pause() {
+    this.userPaused = true;
+    window.clearTimeout(this.resumeTimer);
     this.audio.pause();
     if (this.state.isPlaying) {
       this.state = { ...this.state, isPlaying: false };
@@ -150,6 +178,8 @@ export class MusicPlayerController {
   }
 
   dispose() {
+    this.userPaused = true;
+    window.clearTimeout(this.resumeTimer);
     this.audio.pause();
     this.audio.src = '';
     this.listeners.clear();

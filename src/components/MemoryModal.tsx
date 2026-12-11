@@ -67,8 +67,14 @@ function PaperclipFront() {
   );
 }
 
+function getDefaultAspect(id: MemoryId): number {
+  if (id === 'photo') return 0.67;
+  return 4 / 3;
+}
+
 export function MemoryModal({ memory, onClose, onNavigate, onFlipSound }: MemoryModalProps) {
   const [flipped, setFlipped] = useState(false);
+  const [measuredAspects, setMeasuredAspects] = useState<Partial<Record<MemoryId, number>>>({});
   const grainFilterId = useId().replace(/:/g, '');
 
   useEffect(() => {
@@ -91,6 +97,7 @@ export function MemoryModal({ memory, onClose, onNavigate, onFlipSound }: Memory
   const nextMemory = MEMORIES[(currentIdx + 1) % MEMORIES.length];
   const formattedIndex = `${String(currentIdx + 1).padStart(2, '0')} / ${String(MEMORIES.length).padStart(2, '0')}`;
   const hasPolaroid = memory.interactionType === 'photo-letter' && Boolean(memory.image);
+  const photoAspect = measuredAspects[memory.id] ?? getDefaultAspect(memory.id);
 
   const handleToggleFlip = () => {
     if (!hasPolaroid) return;
@@ -154,7 +161,7 @@ export function MemoryModal({ memory, onClose, onNavigate, onFlipSound }: Memory
             const isCroppedChampy = memory.id === 'champy';
             return (
               <div className="mb-6 mt-2.5 flex justify-center">
-                <div className="relative mx-auto inline-block w-fit max-w-full -rotate-[2deg]">
+                <div className="relative inline-block w-fit max-w-full -rotate-[2deg]">
                   <PaperclipBack />
 
                   <div className="polaroid-flip-scene relative z-10">
@@ -169,12 +176,12 @@ export function MemoryModal({ memory, onClose, onNavigate, onFlipSound }: Memory
                         }
                       }}
                       aria-label={flipped ? 'Flip photo to front' : 'Flip photo to read note on back'}
-                      className={`polaroid-flip-inner grid w-fit min-w-[196px] cursor-pointer ${
+                      className={`polaroid-flip-inner relative inline-block w-fit cursor-pointer ${
                         flipped ? 'is-flipped' : ''
                       }`}
                     >
-                      {/* Polaroid Front */}
-                      <div className="polaroid-flip-face polaroid-flip-front col-start-1 row-start-1 w-fit rounded-[3px] border border-[#E5DED4] bg-white p-2.5 pb-8 shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)]">
+                      {/* Polaroid Front (sole flow element dictating exact Polaroid width & height) */}
+                      <div className="polaroid-flip-face polaroid-flip-front w-fit rounded-[3px] border border-[#E5DED4] bg-white p-2.5 pb-8 shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)]">
                         {isCroppedChampy ? (
                           <div
                             className="aspect-[4/3] w-[248px] max-w-[calc(100vw-5.5rem)] overflow-hidden rounded-[2px] sm:w-[272px]"
@@ -189,26 +196,37 @@ export function MemoryModal({ memory, onClose, onNavigate, onFlipSound }: Memory
                           </div>
                         ) : (
                           <div
-                            className="w-fit overflow-hidden rounded-[2px]"
-                            style={{ backgroundColor: memory.placeholderTint }}
+                            className="overflow-hidden rounded-[2px]"
+                            style={{
+                              width: `min(calc(100vw - 5.75rem), 328px, calc(36dvh * ${photoAspect.toFixed(4)}))`,
+                              aspectRatio: `${photoAspect}`,
+                              backgroundColor: memory.placeholderTint,
+                            }}
                           >
                             <ResilientPhoto
                               realSrc={memory.image}
                               placeholderKey={memory.id as 'miata' | 'photo'}
                               alt={memory.title}
-                              className="block h-auto w-auto max-h-[36dvh] max-w-full object-contain"
+                              className="block h-full w-full object-contain"
+                              onAspectRatio={(ratio) => {
+                                setMeasuredAspects((prev) =>
+                                  Math.abs((prev[memory.id] ?? 0) - ratio) < 0.005
+                                    ? prev
+                                    : { ...prev, [memory.id]: ratio },
+                                );
+                              }}
                             />
                           </div>
                         )}
                       </div>
 
-                      {/* Polaroid Back (Italic Serif Note) */}
-                      <div className="polaroid-flip-face polaroid-flip-back col-start-1 row-start-1 flex h-full w-full flex-col items-center justify-center rounded-[3px] border border-[#E5DED4] bg-[#FFFDFA] p-5 text-center shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)]">
+                      {/* Polaroid Back (absolute inset-0 so back text never stretches or misaligns the paperclip) */}
+                      <div className="polaroid-flip-face polaroid-flip-back absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-[3px] border border-[#E5DED4] bg-[#FFFDFA] p-4 text-center shadow-[0_8px_22px_-6px_rgba(38,28,20,0.28)] sm:p-5">
                         <span className="text-[10px] font-medium tracking-[0.2em] text-[#9A897B] uppercase">
                           December 15
                         </span>
-                        <div className="my-2.5 h-px w-8 bg-[#DFD2C2]" />
-                        <p className="font-display text-xl italic leading-snug text-[#2B2523] [text-wrap:balance] sm:text-2xl">
+                        <div className="my-2 h-px w-8 bg-[#DFD2C2]" />
+                        <p className="font-display text-lg italic leading-snug text-[#2B2523] [text-wrap:balance] sm:text-xl">
                           {memory.cardBack}
                         </p>
                       </div>
